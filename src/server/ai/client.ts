@@ -23,6 +23,10 @@ export const AI_MODEL = "claude-opus-5-5";
 /** Per feature: effort (the ground rules: low for chat and short text, medium for the journal review) and the output ceiling. */
 export const AI_FEATURES = {
   explain: { effort: "low", maxTokens: 8_000 },
+  /** The brief's AI summary line (#166): 2–3 short lines. */
+  brief: { effort: "low", maxTokens: 8_000 },
+  /** The journal review (#166): strengths, patterns and one rule to try. */
+  review: { effort: "medium", maxTokens: 16_000 },
 } as const satisfies Record<string, { effort: "low" | "medium" | "high"; maxTokens: number }>;
 
 /** AI_DAILY_TOKENS default: tokens per user per IST day. */
