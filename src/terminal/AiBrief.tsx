@@ -21,7 +21,7 @@ export function AiStamp({ asOf, cached }: { asOf: number | null; cached?: boolea
       </Pill>
       <small>
         {asOf ? `from Tradex data as of ${asOfLabel(asOf)}` : "from Tradex data"}
-        {cached ? " · saved answer" : ""} · Not advice
+        {cached ? " · saved answer" : ""} · <span className="tx-ai-nowrap">Not advice</span>
       </small>
     </span>
   );
