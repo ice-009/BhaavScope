@@ -247,7 +247,7 @@ function Workspace() {
 
 /**
  * The open dock sub-view (#159). Trade: Today, Positions (your open trades, or the replay's
- * paper trades in the Time Machine), Intraday (Flow), Journal. Scan: Setups (Explore), Compare,
+ * paper trades in the Time Machine), Journal. Flow: Intraday. Scan: Setups (Explore), Compare,
  * Day high/low. Research: Value, Backtest, Lab.
  */
 function DockPanel({ view, pastDay }: { view: DockView; pastDay: boolean }) {

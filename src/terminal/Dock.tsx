@@ -16,9 +16,10 @@ import { useTimeMachine } from "@/client/timeMachine";
 import { usePaperFeed } from "@/client/paperFeed";
 import { useAlerts } from "@/client/alertsFeed";
 
-/** The dock's three tabs: icon and tooltip. */
+/** The dock's tabs: icon and tooltip. */
 const TAB_META: Record<DockTab, { icon: keyof typeof Icons; title: string }> = {
-  trade: { icon: "ticket", title: "Trade: today's plan ideas, your open positions, the intraday Flow board and your journal" },
+  trade: { icon: "ticket", title: "Trade: today's plan ideas, your open positions and your journal" },
+  flow: { icon: "trending", title: "Flow: intraday market activity and setups" },
   scan: { icon: "screener", title: "Scan: every screen's setups, Compare a list, and stocks at a new day high or low" },
   research: { icon: "patterns", title: "Research: the long-term Value screen, the Backtester and the Signal Lab" },
 };
@@ -85,8 +86,8 @@ function useDockCounts() {
 }
 
 /**
- * The bottom dock (#159), always visible under the charts: three tabs, Trade,
- * Scan and Research, each with one badge ("2 open · 5 ideas"); while one is
+ * The bottom dock (#159), always visible under the charts: Trade, Flow,
+ * Scan and Research, with optional badges ("2 open · 5 ideas"); while one is
  * open, its sub-views follow as kit Tabs with counts; then the previous / next
  * idea arrows (while a list of ideas is open or the chart is on one), maximize
  * and collapse. A tab reopens on its last sub-view, and ⌘K jumps to any of them.
@@ -103,8 +104,10 @@ export function BottomDock() {
   const onIdea = useScreenerFeed((feed) => feed.ideas.has(symbol));
   const tabsRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
-  const stacked = useStacked(dockRef, open, view);
   const activeTab = tabOf(view);
+  const group = DOCK_TABS.find((tab) => tab.id === activeTab)!;
+  const hasSub = open && group.views.length > 1;
+  const stacked = useStacked(dockRef, hasSub, view);
   // The arrows step through the screener's ideas: shown while a list of them is open, or the chart is on one.
   const stepping = ideas > 0 && ((open && IDEA_VIEWS.includes(view)) || onIdea);
 
@@ -152,11 +155,10 @@ export function BottomDock() {
     return null;
   };
 
-  const group = DOCK_TABS.find((tab) => tab.id === activeTab)!;
   const subItems = group.views.map((item) => ({ value: item, label: DOCK_VIEWS[item].label, count: counts.views[item] }));
 
   return (
-    <div ref={dockRef} className={cx("tx-dock", open && "has-sub", stacked && "is-stacked")}>
+    <div ref={dockRef} className={cx("tx-dock", hasSub && "has-sub", stacked && "is-stacked")}>
       <div className="tx-dock-tabs" ref={tabsRef} role="group" aria-label="Dock">
         {DOCK_TABS.map((tab) => {
           const meta = TAB_META[tab.id];
@@ -180,7 +182,7 @@ export function BottomDock() {
           );
         })}
       </div>
-      {open && (
+      {hasSub && (
         <>
           <span className="tx-dock-divider" aria-hidden="true" />
           <Tabs

@@ -110,12 +110,21 @@ test("open a signal's report card (#23)", async ({ page }) => {
 
 test("open the plan", async ({ page }) => {
   await openDockTab(page, "Today");
-  const plan = page.locator(".tx-plan-section").first();
-  await expect(plan).toContainText("Today's plan");
-  await expect(plan).toContainText(/slots free/);
+  const plan = page.getByRole("region", { name: "Trading", exact: true });
+  await page.getByTitle("Maximize panel").click();
+  const portfolio = page.getByRole("region", { name: "Portfolio", exact: true });
+  await expect(portfolio).toContainText("Long term");
+  await expect(portfolio.locator("button.tx-today-row")).toHaveCount(5);
+  await portfolio.getByRole("button", { name: /^View all/ }).click();
+  await expect(portfolio.locator("button.tx-today-row").nth(5)).toBeVisible();
+  await portfolio.getByRole("button", { name: "Show top 5" }).click();
+  await expect(plan).toContainText("Short term");
+  await expect(page.locator(".tx-plan-strip")).not.toContainText("Risk");
+  await expect(page.getByText("Record & risk")).toHaveCount(0);
   // The evidence (every screen replayed over the stored history) is computed, and the plan lists ideas.
   await expect(plan.locator(".tx-plan-ideas li").first()).toBeVisible({ timeout: 60_000 });
   await expect(plan).not.toContainText("couldn't be computed");
+  await page.getByTitle("Trading history and setup details").click();
   await expect(page.getByText("How setups are picked")).toBeVisible();
   // Exposure, the sealed plan and the graded record live in one "Record & risk" disclosure (#147), closed by default.
   await page.getByText("Record & risk").click();
@@ -153,22 +162,29 @@ test("open the plan", async ({ page }) => {
   await expect(receipt.getByRole("link", { name: /^Report card: / })).toHaveAttribute("href", /^\/lab\/screen%3A/);
   await page.keyboard.press("Escape");
 
-  // Capital too small for any lot: no ideas, and the plan says what would fit the closest one.
+  // Unsized matches remain available for chart review only.
+  await page.getByTitle("Trading history and setup details").click();
   await page.getByTitle("Capital, risk per trade, most open trades").click();
   const capital = page.locator(".tx-plan-settings input").first();
   await capital.fill("10000");
-  await expect(plan.locator(".tx-plan-toobig")).toContainText(/Closest: one lot of \S+ risks ₹[\d,]+ — needs ≥ ₹[\d.]+(L|Cr) capital at 1% risk/);
+  await expect(plan).toContainText("Watch only");
   await expect(plan.locator(".tx-plan-ideas")).toHaveCount(0);
-  await expect(plan.locator(".tx-plan-leftout")).toBeVisible();
-  await expect(plan.getByRole("button", { name: "Sizing settings" })).toBeVisible();
+  await expect(plan.locator("button.tx-today-row").first()).toBeVisible();
+  await expect(plan).not.toContainText("Too big");
   await capital.fill("500000");
   await expect(plan.locator(".tx-plan-ideas li").first()).toBeVisible();
+  await page.getByTitle("Capital, risk per trade, most open trades").click();
+  await page.setViewportSize({ width: 780, height: 900 });
+  await expect.poll(() => page.locator(".tx-plan-grid").evaluate((grid) =>
+    grid.children[1].getBoundingClientRect().top >= grid.children[0].getBoundingClientRect().bottom && grid.scrollWidth <= grid.clientWidth
+  )).toBe(true);
 });
 
 test("see the plan's exposure, and size it by correlation (#40)", async ({ page }) => {
   await openDockTab(page, "Today");
-  const ideas = page.locator(".tx-plan-section").first().locator(".tx-plan-ideas li");
+  const ideas = page.getByRole("region", { name: "Trading", exact: true }).locator(".tx-plan-ideas li");
   await expect(ideas.first()).toBeVisible({ timeout: 60_000 });
+  await page.getByTitle("Trading history and setup details").click();
   await page.getByText("Record & risk").click();
   const exposure = page.locator(".tx-exposure");
   await expect(exposure).toContainText("Exposure");
