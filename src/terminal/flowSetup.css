@@ -1,6 +1,8 @@
-/* The Flow setup sheet (#131), on the UI kit (#145): a native <dialog>, the
-   5-minute chart next to a vertical price ladder, stats, checks, journal.
-   Tokens only. Full screen on a phone. */
+/* The Flow setup popup (#131, on the UI kit since #145; laid out after
+   order-block.com's popup in the Flow UX rebuild): a native <dialog> with the
+   stock's head, RANK and RULE, the stats two to a line, the 5-minute chart
+   next to the price ladder, the alignment and the actions. Tokens only. Full
+   screen on a phone. */
 
 .flow-sheet {
   width: min(920px, calc(100vw - 2 * var(--sp-4)));
@@ -17,10 +19,36 @@
 .flow-sheet::backdrop { background: var(--scrim); }
 .flow-sheet[open] { display: flex; flex-direction: column; animation: tx-modal-in var(--dur) var(--ease); }
 
-/* The head is the setup's TradeCard (#162), flat, with the close button beside it. */
-.flow-sheet-head { display: flex; flex: none; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-1); border-bottom: 1px solid var(--border); }
-.flow-sheet-card.tx-trade { flex: 1; min-width: 0; border: 0; background: transparent; }
-.flow-sheet-close { flex: none; margin-top: var(--sp-1); }
+/* Head: the stock, its price and path, ‹ › and close. */
+.flow-pop-head { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); }
+.flow-pop-title { display: flex; flex-direction: column; min-width: 0; }
+.flow-pop-title h2 { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-semibold); }
+.flow-pop-title span { color: var(--text-subtle); font-size: var(--fs-xs); }
+.flow-pop-price { display: flex; align-items: center; gap: var(--sp-3); font-variant-numeric: tabular-nums; }
+.flow-pop-price b { font-size: var(--fs-xl); font-weight: var(--fw-semibold); }
+.flow-pop-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.flow-pop-pos { min-width: 3.5em; color: var(--text-subtle); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; text-align: center; }
+.flow-pop-prev { transform: rotate(90deg); }
+.flow-pop-next { transform: rotate(-90deg); }
+
+/* RANK and RULE. */
+.flow-pop-rule { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); font-variant-numeric: tabular-nums; }
+.flow-pop-key { color: var(--text-faint); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: 0.06em; }
+
+/* The stats, two to a line (four on a wide popup). */
+.flow-pop-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2) var(--sp-4); margin: 0; }
+@container sheet (max-width: 620px) { .flow-pop-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.flow-pop-stat { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); padding: 4px 0; border-bottom: 1px solid var(--border-subtle); }
+.flow-pop-stat dt { color: var(--text-subtle); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.flow-pop-stat dt.is-pos { color: var(--pos); }
+.flow-pop-stat dt.is-neg { color: var(--neg); }
+.flow-pop-stat dt.is-accent { color: var(--accent-text); }
+.flow-pop-stat dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.flow-pop-stat dd.is-strong { font-weight: var(--fw-semibold); }
+
+.flow-pop-actions { padding-top: var(--sp-1); }
+.flow-pop-status { color: var(--text-muted); font-size: var(--fs-sm); }
+.flow-legacy { white-space: pre-wrap; }
 
 .flow-sheet-body { display: flex; flex-direction: column; gap: var(--sp-4); min-height: 0; padding: var(--sp-4); overflow: auto; container: sheet / inline-size; }
 .flow-sheet-grid { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: var(--sp-4); align-items: start; }
@@ -35,12 +63,24 @@
 .flow-chart { display: block; width: 100%; height: auto; border-radius: var(--r-md); background: var(--bg); }
 .flow-chart-up { fill: var(--pos); }
 .flow-chart-down { fill: var(--neg); }
-.flow-chart-block-bull { fill: var(--pos-soft); }
-.flow-chart-block-bear { fill: var(--neg-soft); }
-.flow-chart-level { stroke: var(--border-strong); stroke-dasharray: 2 4; }
-.flow-chart-level.is-vwap { stroke: var(--info); }
-.flow-chart-level.is-ladder { stroke: var(--accent-text); stroke-dasharray: 5 3; }
-.flow-chart-label { fill: var(--accent-text); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); }
+/* The active block (a box) and its zone (a band to the right edge); earlier blocks faint. */
+.flow-chart-block-old { fill: var(--surface-3); opacity: 0.5; }
+.flow-chart-zone.is-bull { fill: var(--pos-soft); }
+.flow-chart-zone.is-bear { fill: var(--neg-soft); }
+.flow-chart-block { stroke-width: 1; }
+.flow-chart-block.is-bull { fill: var(--pos-soft); stroke: var(--pos); }
+.flow-chart-block.is-bear { fill: var(--neg-soft); stroke: var(--neg); }
+.flow-chart-vwap { stroke: var(--info); stroke-dasharray: 6 4; }
+.flow-chart-passed { stroke: var(--warn); stroke-dasharray: 1.5 3; }
+.flow-chart-level { stroke-width: 1; }
+.flow-chart-level.is-zone { stroke: var(--accent-text); }
+.flow-chart-level.is-stop { stroke: var(--neg); }
+.flow-chart-level.is-target { stroke: var(--pos); stroke-dasharray: 5 3; }
+.flow-chart-label { font-size: var(--fs-2xs); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+.flow-chart-label.is-zone { fill: var(--accent-text); }
+.flow-chart-label.is-stop { fill: var(--neg); }
+.flow-chart-label.is-target { fill: var(--pos); }
+.flow-chart-label.is-vwap { fill: var(--info); }
 .flow-chart-axis { fill: var(--text-subtle); font-size: var(--fs-2xs); }
 
 /* ---------- Vertical price ladder ---------- */
@@ -76,18 +116,6 @@
 .flow-ladder-label.is-target b { color: var(--pos); }
 .flow-ladder-price { font-variant-numeric: tabular-nums; }
 .flow-ladder-label small { overflow: hidden; color: var(--text-subtle); font-size: var(--fs-xs); text-overflow: ellipsis; }
-
-/* ---------- Journal ---------- */
-.flow-journal .tx-callout { margin-bottom: var(--sp-3); }
-.flow-legacy { white-space: pre-wrap; }
-.flow-journal-fields { display: grid; grid-template-columns: 120px 120px minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
-.flow-journal-fields .tx-input-num { width: 100%; }
-@container sheet (max-width: 620px) {
-  .flow-journal-fields { grid-template-columns: 1fr 1fr; }
-  .flow-journal-note { grid-column: 1 / -1; }
-}
-.flow-journal-actions { margin-top: var(--sp-3); }
-.flow-journal-status { color: var(--text-muted); font-size: var(--fs-sm); }
 
 @media (max-width: 640px) {
   .flow-sheet { width: 100vw; max-height: 100dvh; height: 100dvh; border: 0; border-radius: 0; }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FlowBoard, FlowLadder, FlowRow } from "@/core/flow/types";
 import { evidenceSegment } from "@/core/flow/evidence";
-import { forwardVerdict, ladderLayout, lastPrice, lastSessionDay, nextOpenText, outcomePill, setupChecks, signedStrength, spreadLabels, strengthMax, ladderNames } from "./flowModel";
+import { forwardVerdict, ladderLayout, lastPrice, lastSessionDay, nextOpenText, outcomePill, setupChecks, signedStrength, spreadLabels, strengthMax, ladderNames, passedLevels, rankText, ruleText } from "./flowModel";
 
 // The Flow tab's helpers added with the UI kit rebuild (#145).
 
@@ -82,12 +82,15 @@ describe("price ladder", () => {
   });
   it("puts the highest price on top, with each target's net R:R and the last price", () => {
     const { marks, lastY } = ladderLayout(ladder, 101);
-    expect(marks.map((m) => m.name)).toEqual(["T1", "Z", "S1"]);
+    expect(marks.map((m) => m.name)).toEqual(["R1", "Z", "S1"]);
     expect(marks[0].rr).toBe(2);
     expect(marks[0].y).toBeLessThan(marks[1].y);
     expect(lastY).toBeGreaterThan(marks[0].y);
     expect(lastY).toBeLessThan(marks[1].y);
     expect(ladderLayout(ladder, null).lastY).toBeNull();
+    // A bear's stop is R1, its targets S1…
+    const bear = { ...ladder, side: "bear" as const, s1: 102, targets: [{ ...ladder.targets[0], price: 96 }] };
+    expect(ladderLayout(bear, null).marks.map((m) => m.name)).toEqual(["R1", "Z", "S1"]);
   });
 });
 
@@ -108,5 +111,27 @@ describe("ladderNames", () => {
   it("mirrors the stop and the targets by side", () => {
     expect(ladderNames("bull")).toEqual({ zone: "Z", stop: "S1", targets: ["R1", "R2", "R3"] });
     expect(ladderNames("bear")).toEqual({ zone: "Z", stop: "R1", targets: ["S1", "S2", "S3"] });
+  });
+});
+
+describe("popup lines", () => {
+  it("reads the rank as percentile and place", () => {
+    expect(rankText({ percentile: 99.84, rank: 1, of: 130 })).toBe("p99.8 · #1/130");
+    expect(rankText({ percentile: null, rank: 4, of: null })).toBe("#4");
+    expect(rankText({ percentile: null, rank: null, of: null })).toBe("–");
+  });
+
+  it("says PICK with the side and place, or NOT PICKED with the first reason", () => {
+    expect(ruleText({ side: "bull", status: { kind: "pick", rank: 1, pickedAt: 0 } })).toMatchObject({ text: "PICK · BULLISH #1", pick: true });
+    expect(
+      ruleText({ side: "bear", status: { kind: "watch", reasons: [{ code: "sector_cap", text: "sector cap" }, { code: "low_rr", text: "R:R 1.1" }] } }),
+    ).toEqual({ text: "NOT PICKED · sector cap", title: "sector cap · R:R 1.1", pick: false });
+  });
+
+  it("lists the levels behind the zone, nearest first, at most three", () => {
+    const level = (price: number, label: string) => ({ kind: "swing_low" as const, price, touches: 1, since: 0, label });
+    const liquidity = [level(97, "SL"), level(99, "ORL"), level(105, "PDH"), level(95, "PDL"), level(93, "Open"), level(98, "x")];
+    expect(passedLevels({ liquidity, ladder })).toEqual([level(99, "ORL"), level(97, "SL"), level(95, "PDL")]);
+    expect(passedLevels({ liquidity, ladder: null })).toEqual([]);
   });
 });
