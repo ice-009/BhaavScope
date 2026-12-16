@@ -5,6 +5,7 @@ import { FLOW_GATE } from "@/core/flow/gate";
 import { flowStats, scoreFlowPick } from "@/core/flow/score";
 import {
   FLOW_SESSION,
+  type FlowBoard,
   type FlowInstrument,
   type IntradaySetup,
 } from "@/core/flow/types";
@@ -20,6 +21,8 @@ import { prisma } from "@/server/db/prisma";
 import { hubClient, type HubClient } from "@/server/providers/hub";
 import { log } from "@/server/log";
 import { calendarSet } from "./brief";
+import { boardRanks } from "@/core/flow/rankMoves";
+import { nextSessionOpen } from "@/core/flow/nextOpen";
 import {
   marketContext,
   referencesFor,
@@ -200,7 +203,7 @@ export async function liveBoard(
     minutes >= FLOW_SESSION.open &&
     minutes <= FLOW_SESSION.close;
   const board = await storedBoard(instrument, open ? day : undefined);
-  if (!open) return { status: "closed", board, nextOpen: null };
+  if (!open) return { status: "closed", board, nextOpen: nextSessionOpen(now, calendar), previous: await previousRanks(instrument, board) };
   if (!board)
     return {
       status: "unavailable",
@@ -215,7 +218,14 @@ export async function liveBoard(
         age +
         " minutes old. Waiting for fresh quotes.",
     };
-  return { status: "ready", board };
+  return { status: "ready", board, previous: await previousRanks(instrument, board) };
+}
+
+/** The recorded board a minute before `board`, as ranks (null when there's none that day). */
+async function previousRanks(instrument: FlowInstrument, board: FlowBoard | null) {
+  if (!board) return null;
+  const before = await storedBoard(instrument, board.day, board.asOf - 60_000).catch(() => null);
+  return before && before.asOf < board.asOf ? boardRanks(before) : null;
 }
 
 const rebuildState = globalThis as typeof globalThis & { flowRebuilds?: RebuildCache };
@@ -261,14 +271,16 @@ export async function replayBoard(
   if (minutes.length) {
     const board = await storedBoard(instrument, day, at);
     return board
-      ? { status: "ready", board, minutes, source: "recorded" }
+      ? { status: "ready", board, minutes, source: "recorded", previous: await previousRanks(instrument, board) }
       : { status: "unavailable", reason: "No recorded board at or before this time." };
   }
   const found = await rebuilt(instrument, day);
   if (typeof found === "string") return { status: "unavailable", reason: found };
   const board = rebuiltBoardAt(found, at);
+  // Rebuilt days have a board every five minutes: the one before is five minutes earlier.
+  const before = board ? rebuiltBoardAt(found, board.asOf - 60_000) : null;
   return board
-    ? { status: "ready", board, minutes: found.minutes, source: "rebuilt", note: found.note }
+    ? { status: "ready", board, minutes: found.minutes, source: "rebuilt", note: found.note, previous: before && before.asOf < board.asOf ? boardRanks(before) : null }
     : { status: "unavailable", reason: "A rebuilt day starts at 09:20: no board before this time." };
 }
 

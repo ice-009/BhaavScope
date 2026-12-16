@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FlowBoard, FlowLadder, FlowRow } from "@/core/flow/types";
 import { evidenceSegment } from "@/core/flow/evidence";
-import { forwardVerdict, ladderLayout, lastPrice, lastSessionDay, nextOpenText, outcomePill, setupChecks, signedStrength, spreadLabels, strengthMax } from "./flowModel";
+import { forwardVerdict, ladderLayout, lastPrice, lastSessionDay, nextOpenText, outcomePill, setupChecks, signedStrength, spreadLabels, strengthMax, ladderNames } from "./flowModel";
 
 // The Flow tab's helpers added with the UI kit rebuild (#145).
 
@@ -101,5 +101,12 @@ describe("evidence", () => {
     expect(forwardVerdict(evidenceSegment("all", [])).label).toBe("Nothing to judge yet");
     const filled = { outcome: { filled: true, r: -1, twinR: 0, result: "stop" }, day: 1 } as never;
     expect(forwardVerdict(evidenceSegment("all", [filled])).label).toBe("Too few to judge");
+  });
+});
+
+describe("ladderNames", () => {
+  it("mirrors the stop and the targets by side", () => {
+    expect(ladderNames("bull")).toEqual({ zone: "Z", stop: "S1", targets: ["R1", "R2", "R3"] });
+    expect(ladderNames("bear")).toEqual({ zone: "Z", stop: "R1", targets: ["S1", "S2", "S3"] });
   });
 });
