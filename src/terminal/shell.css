@@ -126,8 +126,8 @@
 .tx-keys dt { display: flex; gap: 3px; }
 .tx-keys dd { margin: 0; color: var(--text); font-size: var(--fs-md); }
 
-/* ---------- Dock: Trade · Scan · Research, then the open tab's sub-views (#159) ---------- */
-.tx-dock-tabs { flex: none; }
+/* ---------- Dock: Trade · Flow · Scan · Research, then the open tab's sub-views (#159) ---------- */
+.tx-dock-tabs { flex: 0 1 auto; }
 .tx-dock-divider { flex: none; width: 1px; height: 16px; margin: 0 var(--sp-2); background: var(--border-strong); }
 .tx-dock-icon { display: none; }
 /* One quiet badge per tab: "2 open · 5 ideas". */

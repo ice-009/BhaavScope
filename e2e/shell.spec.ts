@@ -49,17 +49,22 @@ test("the Live pill opens Replay a day; the Replaying chip goes back to live", a
   await expect(pill).not.toContainText("Replaying");
 });
 
-test("three dock tabs with sub-views; each tab reopens on its last one; five side panels", async ({ page }) => {
+test("four dock tabs (Flow on its own); each tab reopens on its last sub-view; five side panels", async ({ page }) => {
   await openTerminal(page);
   const dock = page.locator(".tx-dock");
-  await expect(dock.locator(".tx-dock-tab")).toHaveText([/^Trade/, /^Scan/, /^Research/]);
+  await expect(dock.locator(".tx-dock-tab")).toHaveText([/^Trade/, /^Flow/, /^Scan/, /^Research/]);
   await expect(dock).not.toContainText("previous / next idea");
 
-  // Trade opens on Today, with its four sub-views as tabs; the open panel is what they control.
+  // Trade opens on Today, with its three sub-views as tabs; the open panel is what they control.
   await openDockTab(page, "Today");
   const views = dock.getByRole("tablist", { name: "Trade views" });
-  await expect(views.getByRole("tab")).toHaveText([/^Today/, /^Positions/, /^Intraday/, /^Journal/]);
+  await expect(views.getByRole("tab")).toHaveText([/^Today/, /^Positions/, /^Journal/]);
   await expect(page.locator(`#${await views.getByRole("tab", { selected: true }).getAttribute("aria-controls")}`)).toBeVisible();
+
+  // Flow is one view: its tab opens the board with no sub-view row.
+  await openDockTab(page, "Intraday");
+  await expect(page.getByRole("region", { name: "Intraday Flow" })).toBeVisible();
+  await expect(dock.locator(".tx-dock-sub")).toHaveCount(0);
 
   // Pick Journal, go to Scan › Compare, come back: Trade reopens on Journal, and Scan on Compare.
   await openDockTab(page, "Journal");

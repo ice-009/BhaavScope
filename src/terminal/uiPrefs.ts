@@ -43,10 +43,12 @@ export interface UIPrefs {
   valueProfile: ValueProfileId;
   /** Colour theme: "system" follows the OS (prefers-color-scheme). See themeBoot.ts. */
   theme: ThemeChoice;
+  /** The Flow board's instrument: cash shares or stock futures. */
+  flowInstrument: "cash" | "futures";
 }
 
 const STORAGE_KEY = UI_PREFS_KEY;
-const DEFAULTS: UIPrefs = { hideDrawings: false, syncCrosshair: true, groupTools: {}, showPlans: true, showSupports: true, showCones: false, chartLevels: true, chartPatterns: false, showMAs: true, capital: 500_000, riskPct: 1, maxOpen: 5, maxLeverage: 4, corrSizing: false, maxCorrRisk: DEFAULT_CORRELATION_SETTINGS.maxCorrelatedRisk, corrThreshold: DEFAULT_CORRELATION_SETTINGS.threshold, valueCapital: 500_000, valueProfile: "balanced", theme: DEFAULT_THEME_CHOICE };
+const DEFAULTS: UIPrefs = { hideDrawings: false, syncCrosshair: true, groupTools: {}, showPlans: true, showSupports: true, showCones: false, chartLevels: true, chartPatterns: false, showMAs: true, capital: 500_000, riskPct: 1, maxOpen: 5, maxLeverage: 4, corrSizing: false, maxCorrRisk: DEFAULT_CORRELATION_SETTINGS.maxCorrelatedRisk, corrThreshold: DEFAULT_CORRELATION_SETTINGS.threshold, valueCapital: 500_000, valueProfile: "balanced", theme: DEFAULT_THEME_CHOICE, flowInstrument: "cash" };
 
 let prefs: UIPrefs | null = null;
 const listeners = new Set<() => void>();
@@ -61,7 +63,7 @@ function load(): UIPrefs {
     // who had turned it off keeps the zones off. Patterns start off for everyone.
     const { autoPatterns, ...rest } = saved;
     if (autoPatterns === false && rest.chartLevels === undefined) rest.chartLevels = false;
-    return { ...DEFAULTS, ...rest, groupTools: { ...(rest.groupTools ?? {}) }, theme: isThemeChoice(saved.theme) ? saved.theme : DEFAULT_THEME_CHOICE };
+    return { ...DEFAULTS, ...rest, groupTools: { ...(rest.groupTools ?? {}) }, theme: isThemeChoice(saved.theme) ? saved.theme : DEFAULT_THEME_CHOICE, flowInstrument: saved.flowInstrument === "futures" ? "futures" : "cash" };
   } catch {
     return DEFAULTS;
   }
@@ -140,6 +142,10 @@ export function setCorrelationSizing(patch: Partial<Pick<UIPrefs, "corrSizing" |
 
 export function setTheme(theme: ThemeChoice) {
   setPrefs((current) => (current.theme === theme ? current : { ...current, theme }));
+}
+
+export function setFlowInstrument(flowInstrument: UIPrefs["flowInstrument"]) {
+  setPrefs((current) => (current.flowInstrument === flowInstrument ? current : { ...current, flowInstrument }));
 }
 
 export function setValuePlan(patch: Partial<Pick<UIPrefs, "valueCapital" | "valueProfile">>) {

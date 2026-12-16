@@ -9,11 +9,11 @@ import { SCREEN_MAP } from "@/core/screener/screens";
 import { Button, Disclosure, InfoTip, Pill } from "./kit";
 import { openIdea } from "./ideaActions";
 import { IdeaCard } from "./PlanIdeaCard";
-import { monthYear, rupees } from "./planFormat";
+import { monthYear } from "./planFormat";
 
 // "Not in the plan": everything that matched today but isn't a trade to take,
 // in one disclosure under the ideas (closed while the plan has ideas): more
-// matches once the slots are full, ideas too big for the risk per trade, plans
+// matches once the slots are full, plans
 // the live price has left behind, ideas set aside by correlation sizing,
 // setups demoted by their live record, setups the evidence rule leaves out in
 // this market, and stocks skipped (F&O ban, already held, no lot size).
@@ -65,7 +65,6 @@ export function NotInPlan({ plan, excluded, evidence, trades }: { plan: Plan; ex
   const skipped = plan.skipped.banned.length + plan.skipped.held.length + plan.skipped.noLot.length;
   const counts: Array<[number, string]> = [
     [plan.more.length, "slots full"],
-    [plan.unsized.length, "too big"],
     [plan.invalid.length, "not valid"],
     [plan.correlated.length, "correlated"],
     [plan.demoted.length, "demoted"],
@@ -77,7 +76,6 @@ export function NotInPlan({ plan, excluded, evidence, trades }: { plan: Plan; ex
   return (
     <Disclosure
       className="tx-plan-notin"
-      defaultOpen={!plan.ideas.length}
       summary={
         <span className="tx-plan-notin-summary">
           Not in the plan
@@ -99,11 +97,6 @@ export function NotInPlan({ plan, excluded, evidence, trades }: { plan: Plan; ex
                 <IdeaCard key={idea.symbol} idea={idea} rank={plan.ideas.length + i + 1} evidence={evidence} trades={trades} />
               ))}
             </ol>
-          </Group>
-        )}
-        {plan.unsized.length > 0 && (
-          <Group label={`Too big for ${rupees(plan.riskBudget)}`} info="One lot loses more than your risk per trade at its stop (or your open trades already use the leverage cap). Shown so you know they matched; the plan doesn't size them.">
-            <Chips ideas={plan.unsized} sub={(idea) => (idea.size.status === "too-big" ? `${rupees(idea.size.oneLotRisk)}/lot` : "no room")} title={(idea) => (idea.size.status === "too-big" ? `One lot (${idea.size.lot}) loses ${rupees(idea.size.oneLotRisk)} at the stop` : "No room under the leverage cap")} />
           </Group>
         )}
         {plan.invalid.length > 0 && (

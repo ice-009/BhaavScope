@@ -8,6 +8,7 @@
 import type { ScenarioPaths } from "@/core/risk/stress";
 import type { ValueCompany, ValueScreen } from "@/core/value/types";
 import type { FlowBoard, FlowGateVerdict, FlowInstrument, FlowPickRecord, FlowStats, IntradaySetup } from "@/core/flow/types";
+import type { FlowRanks } from "@/core/flow/rankMoves";
 import type { CostModel, CostPresetId } from "@/core/backtest/costs";
 import type { BacktestResult, EntryMode } from "@/core/backtest/portfolio";
 import type { ChartInterval, ChartRange } from "@/core/market/intervals";
@@ -1321,10 +1322,13 @@ export interface BriefResponse {
 // ── Flow board (docs/flow-board.md) ─────────────────────────────────────────
 
 /** GET /api/flow/board[?instrument] — the live board, rebuilt by the server each minute. */
+/** The board a minute before (five on a rebuilt day), as ranks: the board screen's rank-change markers. Null when there's none. */
+export type FlowPreviousRanks = FlowRanks | null;
+
 export type FlowBoardResponse =
-  | { status: "ready"; board: FlowBoard }
-  /** Outside the session: the last board of the most recent trading day (null if none stored). */
-  | { status: "closed"; board: FlowBoard | null; nextOpen: number | null }
+  | { status: "ready"; board: FlowBoard; previous?: FlowPreviousRanks }
+  /** Outside the session: the last board of the most recent trading day (null if none stored), and when the next session opens (epoch ms, null if unknown). */
+  | { status: "closed"; board: FlowBoard | null; nextOpen: number | null; previous?: FlowPreviousRanks }
   /** The hub has no universe quotes yet (older hub, no broker, or the poller hasn't run). */
   | { status: "unavailable"; reason: string }
   | { status: "error"; error: string };
@@ -1348,7 +1352,7 @@ export type FlowPicksResponse =
  * rebuild could not know. `minutes` are the day's board times either way.
  */
 export type FlowReplayResponse =
-  | { status: "ready"; board: FlowBoard; minutes: number[]; source: "recorded" | "rebuilt"; note?: string }
+  | { status: "ready"; board: FlowBoard; minutes: number[]; source: "recorded" | "rebuilt"; note?: string; previous?: FlowPreviousRanks }
   | { status: "unavailable"; reason: string }
   | { status: "error"; error: string };
 
