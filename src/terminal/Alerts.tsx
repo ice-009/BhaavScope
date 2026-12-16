@@ -210,14 +210,27 @@ function AlertToasts() {
 // ------------------------------------------------------------------ plan → alerts
 
 /** One tap: server alerts for a plan's breakout (if it's a buy-stop), stop and target. Resolves to how many were added (0: already set). */
-export async function addPlanAlerts(symbol: string, plan: { entry: number; stop: number; target: number | null }, close: number, setupName: string): Promise<number> {
+export function addPlanAlerts(symbol: string, plan: { entry: number; stop: number; target: number | null }, close: number, setupName: string): Promise<number> {
+  return addTradeAlerts(symbol, "long", plan, close, setupName);
+}
+
+/**
+ * Server alerts for a trade's levels (trade on chart, #163; plan ideas): the
+ * entry while the price hasn't reached it yet (a long's buy-stop above, a
+ * short's sell-stop below), the stop and the target, each on the safe tick and
+ * the side the price must cross. Resolves to how many were added (0: already set).
+ */
+export async function addTradeAlerts(symbol: string, side: "long" | "short", levels: { entry: number; stop: number; target: number | null }, close: number, setupName: string): Promise<number> {
   requestAlertPermission();
   const alerts: AlertCreateRequest[] = [];
-  if (plan.entry > close * 1.0005) alerts.push({ kind: "price", symbol, level: roundToTick(plan.entry, "up"), direction: "above", label: `Breakout — ${setupName} buy-stop`, tag: "entry" });
-  const stop = roundToTick(plan.stop, "down");
+  const long = side === "long";
+  if (long ? levels.entry > close * 1.0005 : levels.entry < close * 0.9995) {
+    alerts.push({ kind: "price", symbol, level: roundToTick(levels.entry, long ? "up" : "down"), direction: long ? "above" : "below", label: long ? `Breakout — ${setupName} buy-stop` : `Breakdown — ${setupName} entry`, tag: "entry" });
+  }
+  const stop = roundToTick(levels.stop, long ? "down" : "up");
   alerts.push({ kind: "price", symbol, level: stop, direction: stop >= close ? "above" : "below", label: `Stop — ${setupName}`, tag: "stop" });
-  if (plan.target !== null) {
-    const target = roundToTick(plan.target);
+  if (levels.target !== null) {
+    const target = roundToTick(levels.target);
     alerts.push({ kind: "price", symbol, level: target, direction: target >= close ? "above" : "below", label: `Target — ${setupName}`, tag: "target" });
   }
   try {

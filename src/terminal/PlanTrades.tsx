@@ -20,6 +20,8 @@ import { ExplainButton } from "./AiExplain";
 import { positionFacts } from "./aiFacts";
 import { dateValue, day, entryTime, setupName } from "./planFormat";
 import { TradeCard, TradeDetail } from "./trade/TradeCard";
+import { positionTrade } from "./chartTradeModel";
+import { showTradeOnChart } from "./chartTradeStore";
 import { exitLabel, rCell, sizeText, urgentLabel } from "./trade/tradeModel";
 
 // Trade › Positions and Journal: your open trades as TradeCards (#162: the
@@ -130,7 +132,7 @@ function OpenTradeRow({ trade, track: stored }: { trade: TradeDto; track: TradeT
           {mode === "close" ? "Cancel" : "Close"}
         </Button>
       }
-      onShowOnChart={() => openIdea(trade.symbol)}
+      onShowOnChart={() => showTradeOnChart(positionTrade(trade, setupName(trade)))}
       explain={<ExplainButton symbol={trade.symbol} kind="position" facts={(context) => positionFacts(trade, track, context)} />}
       more={
         <Button size="sm" variant="ghost" icon={<Icons.gear size={14} />} pressed={mode === "edit"} onClick={() => setMode(mode === "edit" ? null : "edit")} title="Edit fill, lots or notes">

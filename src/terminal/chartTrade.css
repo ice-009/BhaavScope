@@ -1,0 +1,54 @@
+/* Trade on chart (#163): the floating bar beside the R:R box (ChartTradeBar.tsx). */
+
+.tx-ctrade {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-width: calc(100% - 16px);
+  padding: 3px var(--sp-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-1);
+  font-size: var(--fs-sm);
+}
+.tx-ctrade-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--sp-2); min-height: 28px; }
+.tx-ctrade-levels { display: inline-flex; gap: 2px; }
+.tx-ctrade-level {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  cursor: pointer;
+}
+.tx-ctrade-level small { font-size: var(--fs-2xs); font-weight: var(--fw-semibold); }
+.tx-ctrade-level.is-stop small { color: var(--neg); }
+.tx-ctrade-level.is-target small { color: var(--pos); }
+.tx-ctrade-level.is-entry small { color: var(--text-subtle); }
+.tx-ctrade-level.is-fixed { cursor: default; color: var(--text-muted); }
+button.tx-ctrade-level:hover { background: var(--surface-3); }
+.tx-ctrade-level.is-stop.is-picked { border-color: var(--neg-border); background: var(--neg-soft); }
+.tx-ctrade-level.is-target.is-picked { border-color: var(--pos-border); background: var(--pos-soft); }
+.tx-ctrade-level:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.tx-ctrade-rr { font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); }
+.tx-ctrade-size { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tx-ctrade-size.is-warn { color: var(--warn); }
+.tx-ctrade-risk { color: var(--neg-text); font-style: normal; }
+.tx-ctrade-note { max-width: 18ch; overflow: hidden; color: var(--text-muted); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
+.tx-ctrade-note.tone-pos { color: var(--pos); }
+.tx-ctrade-note.tone-neg { color: var(--neg-text); }
+.tx-ctrade-acts { display: inline-flex; gap: 1px; margin-left: auto; }
+.tx-ctrade-log { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2); padding: 2px var(--sp-1) var(--sp-1); border-top: 1px solid var(--border); }
+.tx-ctrade-log label { display: flex; flex-direction: column; gap: 2px; }
+.tx-ctrade-log small { color: var(--text-subtle); font-size: var(--fs-2xs); }
+.tx-ctrade-log .tx-input { width: 9ch; height: 26px; }

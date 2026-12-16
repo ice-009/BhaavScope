@@ -15,6 +15,8 @@ import { dayText, istTime, ladderLayout, ladderNames, lastPrice, num, passedLeve
 import { flowSize } from "./flowSize";
 import { ExplainButton } from "./AiExplain";
 import { flowFacts } from "./aiFacts";
+import { flowTrade } from "./chartTradeModel";
+import { showTradeOnChart } from "./chartTradeStore";
 import "./flowSetup.css";
 
 // The setup popup for one Flow stock (#131; laid out after order-block.com's
@@ -87,8 +89,16 @@ export function FlowSetup({
   const move = row.strength.movePct;
   const rr = ladder ? (ladder.rr2 ?? ladder.rr1) : null;
   const block = setup?.active ?? null;
+  // The setup on the chart (#163): Z, the stop, the first target and the block's zone on the 5-minute chart, to think it through.
   const showChart = () => {
-    updateActiveCell({ symbol: row.symbol, interval: "5m" });
+    if (ladder) {
+      showTradeOnChart({
+        ...flowTrade({ symbol: row.symbol, side: row.side, instrument: board.instrument, ladder, block: block, lot: sizeLot }),
+        flag: board.mode === "watch" ? { text: "Unproven", tone: "warn", title: "No proven edge: the research gate hasn't passed, so the board is a watch list." } : null,
+      });
+    } else {
+      updateActiveCell({ symbol: row.symbol, interval: "5m" });
+    }
     updateScreener({ open: false, maximized: false });
     onClose();
   };
@@ -221,7 +231,7 @@ export function FlowSetup({
           {!historical && <AlertAtZ key={`${row.side}:${row.symbol}`} row={row} ladder={ladder} email={email} today={today} />}
           {!historical && (
             <Button icon={<Glyph.chart size={14} />} onClick={showChart}>
-              Open five-minute chart
+              {ladder ? "Show on chart" : "Open five-minute chart"}
             </Button>
           )}
           {ladder && <ExplainButton symbol={row.symbol} kind="flow" asOf={board.asOf} facts={() => flowFacts({ ...row, setup: setup ?? null }, board, checks, size, status.label)!} />}
