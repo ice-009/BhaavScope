@@ -287,7 +287,7 @@ export interface SectorFlow {
   count: number;
 }
 
-/** One dot in the Market X-ray. */
+/** One F&O stock in the market picture and the Market X-ray. */
 export interface FlowDot {
   symbol: string;
   sector: string;
@@ -296,6 +296,16 @@ export interface FlowDot {
   relVolume: number | null;
   turnoverCr: number | null;
   pick: boolean;
+  // Added for the market picture (Flow UX, after engine v1). Optional: boards stored before
+  // them don't carry them; read them through src/core/flow/picture.ts, which falls back.
+  /** (last − open) ÷ open. */
+  movePct?: number;
+  /** Its one-sided side; null when the move isn't one-sided. */
+  side?: FlowSide | null;
+  /** A results date, ban, ex-date, ASM or a news-sized opening gap: no levels for it today. */
+  event?: boolean;
+  /** On its side's board (the top `boardSize`). */
+  contender?: boolean;
 }
 
 /** "picks" only when the research gate passed for this engine version; otherwise the board is a watch list. */

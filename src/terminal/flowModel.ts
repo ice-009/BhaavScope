@@ -430,3 +430,12 @@ export function forwardVerdict(overall: EvidenceSegment): { label: string; tone:
 }
 
 export const GATE_TONE: Record<FlowGateVerdict["verdict"], Tone> = { pass: "pos", fail: "neg", inconclusive: "warn" };
+
+/**
+ * The ladder's names as the board shows them (Flow UX), mirrored by side: a
+ * bullish setup's stop is S1 with R1, R2 ahead; a bearish setup's stop is R1
+ * with S1, S2 ahead. Display only: the core keeps `s1` (the stop) and `targets`.
+ */
+export function ladderNames(side: "bull" | "bear"): { zone: string; stop: string; targets: [string, string, string] } {
+  return side === "bull" ? { zone: "Z", stop: "S1", targets: ["R1", "R2", "R3"] } : { zone: "Z", stop: "R1", targets: ["S1", "S2", "S3"] };
+}
