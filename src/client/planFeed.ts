@@ -133,8 +133,9 @@ export function usePlanPolling() {
 export async function takeTrade(body: TradeCreateRequest) {
   // Paper trading inside a replay is #32; the journal holds real trades only.
   if (inTimeMachine()) throw new Error("The Time Machine shows a past day: trades can't be added to your journal from it.");
-  await api.createTrade(body);
+  const trade = await api.createTrade(body);
   await reloadTrades();
+  return trade;
 }
 
 export async function editTrade(id: string, body: TradeUpdateRequest) {

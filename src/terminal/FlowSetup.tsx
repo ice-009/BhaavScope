@@ -17,6 +17,8 @@ import { flowSize } from "./flowSize";
 import { ExplainButton } from "./AiExplain";
 import { flowFacts } from "./aiFacts";
 import { TradeCard } from "./trade/TradeCard";
+import { flowTrade } from "./chartTradeModel";
+import { showTradeOnChart } from "./chartTradeStore";
 import { closedStatus, rCell } from "./trade/tradeModel";
 import "./flowSetup.css";
 
@@ -71,7 +73,23 @@ export function FlowSetup({ row, board, historical, onClose }: { row: FlowRow; b
   const journalShown = sessionStatus !== "loading" && (logOpen || Boolean(legacy) || Boolean(logged.trade));
   const loggedTrade = logged.trade;
   const showChart = () => {
-    updateActiveCell({ symbol: row.symbol, interval: "5m" });
+    if (ladder) {
+      showTradeOnChart({
+        ...flowTrade({
+          symbol: row.symbol,
+          side: row.side,
+          instrument: board.instrument,
+          ladder,
+          block: setup?.active ?? null,
+          lot: sizeLot,
+          // "Log" on the chart only while it could be logged here: today's board, not in the journal yet.
+          setupId: !loggedTrade && !historical && today ? reference : null,
+        }),
+        flag: board.mode === "watch" ? { text: "Unproven", tone: "warn", title: "No proven edge: the research gate hasn't passed, so the board is a watch list." } : null,
+      });
+    } else {
+      updateActiveCell({ symbol: row.symbol, interval: "5m" });
+    }
     updateScreener({ open: false, maximized: false });
     onClose();
   };
@@ -113,7 +131,7 @@ export function FlowSetup({ row, board, historical, onClose }: { row: FlowRow; b
             ) : undefined
           }
           onShowOnChart={historical ? undefined : showChart}
-          showOnChartLabel="Open five-minute chart"
+          showOnChartLabel={ladder ? "Show on chart" : "Open five-minute chart"}
           explain={ladder ? <ExplainButton symbol={row.symbol} kind="flow" asOf={board.asOf} facts={() => flowFacts({ ...row, setup: setup ?? null }, board, checks, size, status.label)!} /> : undefined}
         />
         <IconButton className="flow-sheet-close" label="Close" icon={<Glyph.close size={16} />} onClick={onClose} />

@@ -3,10 +3,10 @@
 import "./supports.css";
 import "./chart.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChartEngine } from "@/chart/engine";
+import { ChartEngine, type ChartTradeBox } from "@/chart/engine";
 import { INDICATORS, indicatorTitle } from "@/core/indicators/indicators";
 import { formatCompact, formatCrosshairTime, formatPrice, formatValue } from "@/core/format";
-import type { LegendState } from "@/chart/types";
+import type { LegendState, TradeLevel } from "@/chart/types";
 import type { Bar, IndicatorConfig } from "@/core/types";
 import {
   EMPTY_DRAWINGS,
@@ -43,6 +43,9 @@ import { coneChart } from "./coneOverlay";
 import { ResultsMoveCard } from "./ResultsMoveCard";
 import { ChartOverlays } from "./ChartOverlays";
 import { AUTO_PATTERNS_ID, chartIndicators, isMovingAverage, type OverlayItem } from "./overlayModel";
+import { ChartTradeBar } from "./ChartTradeBar";
+import { tradeDrawing } from "./chartTradeModel";
+import { clearChartTrade, commitChartTrade, setChartTradeLevels, useChartTrade } from "./chartTradeStore";
 
 interface Selection {
   id: string;
@@ -100,6 +103,13 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
   const [lastBarTime, setLastBarTime] = useState<number | null>(null);
   const hoveredRef = useRef(false);
   const syncRef = useRef(syncCrosshair);
+  // Trade on chart (#163): the trade from a TradeCard, when it is this chart's stock.
+  const chartTrade = useChartTrade((state) => state.trade);
+  const ownTrade = chartTrade && chartTrade.symbol === cell.symbol ? chartTrade : null;
+  const [tradeBox, setTradeBox] = useState<ChartTradeBox | null>(null);
+  const [tradeLevel, setTradeLevel] = useState<TradeLevel | null>(null);
+  /** A position's stop or target is saved a moment after the last drop or nudge, not on every key press. */
+  const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Loads older bars when the chart is scrolled to its left edge (set by the history effect). */
   const needOlderRef = useRef<(() => void) | null>(null);
   /** Replay (#32): every bar read, up to `through` (after the day shown); the engine gets only those revealed. */
@@ -165,6 +175,14 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
       },
       onNeedOlder: () => needOlderRef.current?.(),
       onLastBar: setLastBarTime,
+      onChartTradeChange: (levels, done) => {
+        setChartTradeLevels(levels);
+        if (!done) return;
+        if (commitTimer.current) clearTimeout(commitTimer.current);
+        commitTimer.current = setTimeout(() => void commitChartTrade(), 600);
+      },
+      onTradeLevelSelect: setTradeLevel,
+      onChartTradeBox: setTradeBox,
     });
     engine.setTheme(withFontFamily(CHART_THEMES[readTheme()], uiFontFamily()));
     engineRef.current = engine;
@@ -173,6 +191,10 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
       if (source !== index) engine.setExternalCrosshair(syncRef.current ? time : null);
     });
     return () => {
+      if (commitTimer.current) {
+        clearTimeout(commitTimer.current);
+        void commitChartTrade();
+      }
       unsubscribeSync();
       publishCrosshair(index, null);
       engine.destroy();
@@ -218,6 +240,7 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
     [alertRules, cell.symbol],
   );
   useEffect(() => engineRef.current?.setAlertLines(alertLines), [alertLines]);
+  useEffect(() => engineRef.current?.setChartTrade(ownTrade), [ownTrade]);
 
   // Tell the engine where the legend sits so canvas labels stay out from under it.
   const legendRef = useRef<HTMLDivElement>(null);
@@ -271,7 +294,8 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
-    if (!hit || !showPlans) {
+    // A trade drawn from a card replaces the screener's plan levels while it's up.
+    if (!hit || !showPlans || ownTrade) {
       engine.setTradePlan(null);
       return;
     }
@@ -284,7 +308,7 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
       label: `${GROUP_LABEL[hit.screen.group]} · ${hit.screen.name}`,
       buyStop: plan.entry > close * 1.0005,
     });
-  }, [hit, showPlans]);
+  }, [hit, showPlans, ownTrade]);
 
   // A dip's support levels (opened from the Value panel's Dip finder), until another symbol is opened here.
   const supports = useChartSupports();
@@ -320,6 +344,12 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
       const engine = engineRef.current;
       if (!engine || !hoveredRef.current || event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTypingTarget(event.target) || document.querySelector(".tx-modal")) return;
+      // A picked trade level (#163): ↑/↓ move it a tick (Shift: ten).
+      if ((event.key === "ArrowUp" || event.key === "ArrowDown") && engine.getTradeLevel()) {
+        event.preventDefault();
+        engine.nudgeTradeLevel((event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1));
+        return;
+      }
       const step = Math.max(1, Math.round(engine.visibleBarCount() * (event.shiftKey ? 0.5 : 0.1)));
       const zoom = event.shiftKey ? 1.5 : 1.15;
       switch (event.key) {
@@ -601,6 +631,27 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
           focusText={focusRequest?.id === selection.id ? focusRequest.n : 0}
           onClone={() => engineRef.current?.cloneSelected()}
           onDelete={() => engineRef.current?.deleteSelected()}
+        />
+      )}
+
+      {active && ownTrade && tradeBox && (
+        <ChartTradeBar
+          trade={ownTrade}
+          box={tradeBox}
+          picked={tradeLevel}
+          onPick={(level) => engineRef.current?.selectTradeLevel(level)}
+          onNudge={(level, steps) => {
+            engineRef.current?.selectTradeLevel(level);
+            engineRef.current?.nudgeTradeLevel(steps);
+          }}
+          lastClose={() => engineRef.current?.getLastBar()?.close ?? null}
+          onSaveDrawing={() => {
+            const last = engineRef.current?.getLastBar();
+            if (!last) return;
+            const id = `d-trade-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+            commitDrawings(cell.symbol, [...drawings, tradeDrawing(ownTrade, last.time, INTERVAL_META[cell.interval].ms, id)]);
+            clearChartTrade();
+          }}
         />
       )}
 

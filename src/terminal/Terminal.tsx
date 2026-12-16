@@ -31,6 +31,7 @@ import { useHighLowPolling } from "@/client/highLowFeed";
 import { SmcGuide } from "./SmcGuide";
 import { LayoutGuide } from "./LayoutGuide";
 import { Watchlist } from "./Watchlist";
+import { clearChartTrade } from "./chartTradeStore";
 import { LAYOUTS, addToWatchlist, engines, getState, setTool, toggleWatchlist, updateActiveCell, updateScreener, useTerminal } from "./store";
 import { TerminalUIContext, type TerminalUI } from "./ui";
 import { useScreenerPolling } from "@/client/screenerFeed";
@@ -166,7 +167,8 @@ function Workspace() {
       const engine = engines.get(getState().activeCell);
 
       if (event.key === "Escape") {
-        engine?.cancel();
+        // A pending drawing, a tool or a selection goes first; then a trade drawn from a card (#163).
+        if (!engine?.cancel()) clearChartTrade();
         return;
       }
       if (event.key === "Delete" || event.key === "Backspace") {
