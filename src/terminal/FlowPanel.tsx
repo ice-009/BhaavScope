@@ -8,7 +8,7 @@ import type { FlowBoard, FlowInstrument, FlowRow } from "@/core/flow/types";
 import { DAY_MS, istParts } from "@/core/market/session";
 import type { FlowRanks } from "@/core/flow/rankMoves";
 import { Button, Callout, EmptyState, Glyph, IconButton, InfoTip, PanelHeader, Pill, Segmented, Select, TabPanel, Tabs, type Tone } from "./kit";
-import { DEFAULT_FLOW_FILTERS, dayText, freshnessOf, istTime, lastSessionDay, nextOpenText, PHASES, sessionPosition, type FlowFilters } from "./flowModel";
+import { DEFAULT_FLOW_FILTERS, dayText, filterRows, freshnessOf, istTime, lastSessionDay, nextOpenText, PHASES, sessionPosition, type FlowFilters } from "./flowModel";
 import { FlowRankings } from "./FlowRankings";
 import { setFlowInstrument, usePrefs } from "./uiPrefs";
 import { FlowSetup } from "./FlowSetup";
@@ -76,6 +76,17 @@ function FlowSession({ historicalDay }: { historicalDay: string }) {
   }
   const refresh = () => setRetry((n) => n + 1);
   const rowCount = board ? board.bull.length + board.bear.length : null;
+  // The popup follows the latest board (a new one each minute live, or as a replay steps);
+  // a stock that has left the boards keeps the last board it was on.
+  const shown = board ? [...filterRows(board.bull, filters), ...filterRows(board.bear, filters)] : [];
+  const live = selected && board ? (board[selected.row.side].find((row) => row.symbol === selected.row.symbol) ?? null) : null;
+  const popup = selected ? (live && board ? { row: live, board } : selected) : null;
+  const place = popup ? shown.findIndex((row) => row.symbol === popup.row.symbol && row.side === popup.row.side) : -1;
+  const step = (delta: 1 | -1) => {
+    if (!board || !shown.length) return;
+    const next = shown[(Math.max(place, delta === 1 ? -1 : 0) + delta + shown.length) % shown.length];
+    setSelected({ row: next, board });
+  };
 
   return (
     <section className="tx-scr tx-flow" aria-label="Intraday Flow">
@@ -242,7 +253,16 @@ function FlowSession({ historicalDay }: { historicalDay: string }) {
           </EmptyState>
         )}
       </TabPanel>
-      {selected && <FlowSetup row={selected.row} board={selected.board} historical={!!replayDay} onClose={() => setSelected(null)} />}
+      {popup && (
+        <FlowSetup
+          row={popup.row}
+          board={popup.board}
+          historical={!!replayDay}
+          onClose={() => setSelected(null)}
+          onStep={shown.length > 1 ? step : undefined}
+          position={place >= 0 ? { index: place, total: shown.length } : undefined}
+        />
+      )}
     </section>
   );
 }

@@ -142,8 +142,7 @@ test("the board screen: market picture, top setups, rank moves, sector cells (Fl
   await expect(page.getByRole("dialog", { name: "ALPHA setup" })).toBeVisible();
 });
 
-test("Log in journal records a short Flow setup in the real journal and carries the old browser note (#131)", async ({ page }) => {
-  // The browser's "today" (its clock is frozen at FROZEN_NOW): the journal only takes setups from today's board.
+test("the setup popup reads like order-block's: RANK, RULE, mirrored levels, alignment, ‹ ›; nothing to log (Flow UX)", async ({ page }) => {
   const ist = new Date(FROZEN_NOW.getTime() + 330 * 60_000);
   const today = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate());
   const at = today + (4 * 60 + 50) * 60_000; // 10:20 IST
@@ -161,78 +160,82 @@ test("Log in journal records a short Flow setup in the real journal and carries 
     testedAt: null,
     brokenAt: null,
   };
+  const setup = {
+    symbol: "TCS",
+    asOf: at,
+    atr: 6,
+    vwap: { value: 3404, upper: 3410, lower: 3398 },
+    openingRange: null,
+    blocks: [zone],
+    active: zone,
+    liquidity: [{ kind: "swing_high" as const, price: 3420, touches: 1, since: at - 3_000_000, label: "SH" }],
+    sweeps: [],
+    ladder: { side: "bear" as const, z: 3400, s1: 3412.6, targets: [{ price: 3370, kind: "prev_low" as const, label: "PDL" }, { price: 3355, kind: "swing_low" as const, label: "SL" }], rr1: 2.1, rr2: 3.2, costPct: 0.001 },
+  };
   const bear: FlowRow = {
     ...row,
     symbol: "TCS",
     side: "bear",
     sector: "IT",
-    strength: { ...row.strength, symbol: "TCS", side: "bear" },
-    status: { kind: "watch", reasons: [{ code: "outside_top", text: "Outside the top 3" }] },
-    setup: {
-      symbol: "TCS",
-      asOf: at,
-      atr: 6,
-      vwap: null,
-      openingRange: null,
-      blocks: [zone],
-      active: zone,
-      liquidity: [],
-      sweeps: [],
-      ladder: { side: "bear", z: 3400, s1: 3412.6, targets: [{ price: 3370, kind: "prev_low", label: "PDL" }], rr1: 2.1, rr2: null, costPct: 0.001 },
-    },
+    strength: { ...row.strength, symbol: "TCS", side: "bear", movePct: -0.018, percentile: 99.8, rank: 1, of: 130 },
+    status: { kind: "watch", reasons: [{ code: "sector_cap", text: "sector cap" }, { code: "low_rr", text: "R:R 1.1" }] },
+    setup,
+    tags: { ...row.tags, sectorAgrees: true, vwapSide: "below" },
     distToZAtr: 1,
     distToZPct: 0.002,
   };
-  const live: FlowBoard = { ...board, asOf: at, day: today, bull: [], bear: [bear], freshness: { stale: false, quotesAt: at, missingMinutes: 0 } };
+  const other: FlowRow = { ...bear, symbol: "WIPRO", strength: { ...bear.strength, symbol: "WIPRO", rank: 2 }, status: { kind: "pick", rank: 1, pickedAt: at } };
+  const live: FlowBoard = { ...board, asOf: at, day: today, bull: [], bear: [bear, other], market: { ...board.market, breadth: { up: 40, down: 120, oneSidedUp: 10, oneSidedDown: 50, total: 160 } }, freshness: { stale: false, quotesAt: at, missingMinutes: 0 } };
+  const bars = [0, 1, 2, 3, 4, 5].map((i) => ({ time: at - (6 - i) * 300_000, open: 3410 - i * 2, high: 3414 - i * 2, low: 3402 - i * 2, close: 3404 - i * 2, volume: 1000 }));
   const reference = [today, "cash", "TCS", zone.id].join("-");
-  const request = page.request;
-  const clear = async () => {
-    for (const trade of (await (await request.get("/api/trades")).json()).trades as Array<{ id: string }>) await request.delete(`/api/trades/${trade.id}`);
-  };
-  await clear();
-
   await page.route("**/api/flow/board?*", (route) => route.fulfill({ json: { status: "ready", board: live } }));
-  await page.route("**/api/flow/setup?*", (route) => route.fulfill({ json: { status: "unavailable", reason: "No completed bars" } }));
+  await page.route("**/api/flow/setup?*", (route) => {
+    const symbol = new URL(route.request().url()).searchParams.get("symbol")!;
+    return route.fulfill({ json: { status: "ready", symbol, bars, setup: { ...setup, symbol } } });
+  });
   // A note kept only in this browser before #131.
   await page.addInitScript(([key]) => localStorage.setItem(key, "Waited for the retest of the opening low"), [`tradex.flow.note.e2e@tradex.test.${reference}`]);
   await openTerminal(page);
   await openDockTab(page, "Intraday");
-  await page.getByRole("region", { name: "Intraday Flow" }).getByRole("button", { name: "TCS" }).click();
+  const flow = page.getByRole("region", { name: "Intraday Flow" });
+  // No Log on the board.
+  await expect(flow.getByRole("button", { name: /^Log\b/ })).toHaveCount(0);
+  await flow.getByRole("list", { name: "Bearish board" }).getByRole("button", { name: /TCS/ }).click();
   const sheet = page.getByRole("dialog", { name: "TCS setup" });
-  const journal = sheet.getByRole("region", { name: "Trade journal" });
-  await expect(journal).toContainText("Earlier note saved only in this browser");
-  await expect(journal.getByLabel("Note")).toHaveValue("Waited for the retest of the opening low");
-  await expect(journal.getByLabel("Your fill ₹")).toHaveValue("3400");
-  await expect(journal).toContainText("short cash shares");
-  await journal.getByRole("button", { name: "Log in journal" }).click();
-  await expect(journal.getByRole("status")).toContainText("Logged in your journal");
-  await expect(journal).toContainText("In your journal: short");
-  await expect(journal).not.toContainText("Earlier note saved only in this browser");
 
-  const trades = (await (await request.get("/api/trades")).json()).trades as Array<Record<string, unknown>>;
-  expect(trades).toHaveLength(1);
-  expect(trades[0]).toMatchObject({
-    symbol: "TCS",
-    screenId: "flow",
-    source: "flow",
-    setupId: reference,
-    side: "short",
-    instrument: "cash",
-    plannedEntry: 3400,
-    stop: 3412.6,
-    target: 3370,
-    entryPrice: 3400,
-    exitRule: "intraday",
-    lotSize: 1,
-    notes: "Waited for the retest of the opening low",
-    status: "open",
-  });
-  // The legacy copy was removed once the note was in the journal.
+  // RANK and RULE.
+  await expect(sheet).toContainText("p99.8 · #1/130");
+  await expect(sheet).toContainText("NOT PICKED · sector cap");
+  await expect(sheet).toContainText("Unproven");
+  // A bear's stop is R1 and its targets S1, S2; R:R to the second level.
+  const stat = (label: string) => sheet.locator(".flow-pop-stat").filter({ has: page.locator("dt", { hasText: new RegExp(`^${label}$`) }) }).locator("dd");
+  await expect(stat("R1")).toHaveText("3,412.60");
+  await expect(stat("S1")).toHaveText("3,370.00");
+  await expect(stat("S2")).toHaveText("3,355.00");
+  await expect(stat("R:R")).toHaveText("1 : 3.2");
+  await expect(stat("OB")).toHaveText("3,400.00 – 3,412.00");
+  // The chart: candles, the zone, the levels, the level met on the way, VWAP.
+  await expect(sheet.getByRole("img", { name: /Five-minute candles/ })).toBeVisible();
+  await expect(sheet.locator(".flow-chart-passed")).toHaveCount(1);
+  // Alignment: 4 of 4 (top of its side, IT agrees, breadth down, below VWAP).
+  await expect(sheet.getByRole("img", { name: "4 of 4 align" })).toBeVisible();
+  // Nothing to log; the old browser note is shown read-only and can be removed.
+  await expect(sheet.getByRole("button", { name: /Log/ })).toHaveCount(0);
+  await expect(sheet).toContainText("Waited for the retest of the opening low");
+  await sheet.getByRole("button", { name: "Remove" }).click();
+  await expect(sheet).not.toContainText("Waited for the retest");
   expect(await page.evaluate((key) => localStorage.getItem(key), `tradex.flow.note.e2e@tradex.test.${reference}`)).toBeNull();
-  // One entry per setup.
-  const again = await request.post("/api/trades", { data: { symbol: "TCS", source: "flow", setupId: reference, side: "short", instrument: "cash", plannedEntry: 3400, stop: 3412.6, target: 3370, entryPrice: 3400, lots: 1, lotSize: 1, exitRule: "intraday", holdSessions: 1 } });
-  expect(again.status()).toBe(400);
-  await clear();
+
+  // ‹ › and ←/→ step through the boards (the dialog is named after the stock shown).
+  const popup = page.getByRole("dialog");
+  await expect(popup).toContainText("1/2");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("dialog", { name: "WIPRO setup" }).getByRole("heading", { name: "WIPRO" })).toBeVisible();
+  await expect(popup).toContainText("PICK · BEARISH #1");
+  await popup.getByRole("button", { name: "Previous stock (←)" }).click();
+  await expect(page.getByRole("dialog", { name: "TCS setup" }).getByRole("heading", { name: "TCS" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(popup).toBeHidden();
 });
 
 test("Flow replays a day without recorded boards from its rebuilt 5-minute boards", async ({ page }) => {
