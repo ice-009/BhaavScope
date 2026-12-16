@@ -45,14 +45,101 @@ test("Flow board explains a watch row and handles an unavailable setup", async (
   await openDockTab(page, "Intraday");
   const flow = page.getByRole("region", { name: "Intraday Flow" });
   await expect(flow).toContainText("No proven edge");
-  await expect(flow).toContainText("No confirmed zone");
-  await flow.getByRole("button", { name: "TESTBANK" }).click();
+  // Why a row isn't a top setup is in its tooltip (and in the setup).
+  await expect(flow.getByRole("list", { name: "Bullish board" }).getByRole("button", { name: /TESTBANK/ })).toHaveAttribute("title", /No confirmed zone/);
+  await flow.getByRole("list", { name: "Bullish board" }).getByRole("button", { name: /TESTBANK/ }).click();
   const sheet = page.getByRole("dialog", { name: "TESTBANK setup" });
   await expect(sheet).toContainText("No completed bars");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+  // The filters sit behind one button.
+  await flow.getByRole("button", { name: "Filter" }).click();
   await flow.getByLabel("Minimum R:R").selectOption("1.5");
-  await expect(flow.getByRole("button", { name: "TESTBANK" })).toBeHidden();
+  await expect(flow.getByRole("list", { name: "Bullish board" })).toHaveCount(0);
+  await expect(flow).toContainText("No matching bullish stocks");
+});
+
+test("the board screen: market picture, top setups, rank moves, sector cells (Flow UX)", async ({ page }) => {
+  const make = (symbol: string, side: "bull" | "bear", rank: number, movePct: number, sector: string, status: FlowRow["status"]): FlowRow => ({
+    ...row,
+    symbol,
+    side,
+    sector,
+    strength: { ...row.strength, symbol, side, rank, movePct, strength: 2 - rank * 0.2 },
+    status,
+  });
+  const bull = [
+    make("ALPHA", "bull", 1, 0.031, "Metals", { kind: "pick", rank: 1, pickedAt: asOf }),
+    make("BETA", "bull", 2, 0.024, "Metals", { kind: "watch", reasons: [{ code: "event", text: "event · results today" }] }),
+    make("GAMMA", "bull", 3, 0.018, "Banks", { kind: "watch", reasons: [{ code: "outside_top", text: "Outside the top 3" }] }),
+  ];
+  const bear = [make("DELTA", "bear", 1, -0.022, "IT", { kind: "watch", reasons: [{ code: "no_zone", text: "No confirmed zone" }] })];
+  const dot = (symbol: string, sector: string, movePct: number, side: "bull" | "bear" | null, extra = {}) => ({ symbol, sector, strength: side === "bull" ? 1 : side === "bear" ? -1 : 0, relVolume: null, turnoverCr: null, pick: false, movePct, side, event: false, contender: false, ...extra });
+  const screen: FlowBoard = {
+    ...board,
+    bull,
+    bear,
+    market: { ...board.market, breadth: { up: 4, down: 2, oneSidedUp: 3, oneSidedDown: 1, total: 6 } },
+    sectors: [
+      { sector: "Metals", strength: 1.4, up: 2, down: 0, count: 2 },
+      { sector: "Banks", strength: 0.3, up: 2, down: 0, count: 2 },
+      { sector: "IT", strength: -0.9, up: 0, down: 2, count: 2 },
+    ],
+    dots: [
+      dot("ALPHA", "Metals", 0.031, "bull", { contender: true, pick: true }),
+      dot("BETA", "Metals", 0.024, "bull", { contender: true, event: true }),
+      dot("GAMMA", "Banks", 0.018, "bull", { contender: true }),
+      dot("KAPPA", "Banks", 0.004, null),
+      dot("DELTA", "IT", -0.022, "bear", { contender: true }),
+      dot("OMEGA", "IT", -0.003, null),
+    ],
+  };
+  // A minute before: GAMMA was first and ALPHA third.
+  const previous = { asOf: asOf - 60_000, bull: ["GAMMA", "BETA", "ALPHA"], bear: ["DELTA"] };
+  await page.route("**/api/flow/board?*", (route) => route.fulfill({ json: { status: "ready", board: screen, previous } }));
+  await page.route("**/api/flow/setup?*", (route) => route.fulfill({ json: { status: "unavailable", reason: "No completed bars" } }));
+  await openTerminal(page);
+  await openDockTab(page, "Intraday");
+  const flow = page.getByRole("region", { name: "Intraday Flow" });
+
+  // The picture: counts, the day's shape, leading and lagging sector, a dot per stock.
+  const picture = flow.getByRole("region", { name: "Market picture" });
+  await expect(picture).toContainText("3 bullish");
+  await expect(picture).toContainText("1 bearish");
+  await expect(picture).toContainText("One-sided up");
+  await expect(picture).toContainText("Leading Metals");
+  await expect(picture).toContainText("Lagging IT");
+  await expect(picture.locator("[data-symbol]")).toHaveCount(6);
+  await expect(picture).toContainText("4 up · 2 down");
+
+  // Top setups: the pick, labelled and unproven.
+  const top = flow.getByRole("region", { name: "Top setups" });
+  await expect(top).toContainText("PICK · BULLISH #1");
+  await expect(top).toContainText("ALPHA");
+  await expect(top).toContainText("Unproven");
+
+  // The boards: places, rank moves since a minute ago, a ring for the pick, amber for the event.
+  const bulls = flow.getByRole("list", { name: "Bullish board" });
+  await expect(bulls.getByRole("button")).toHaveCount(3);
+  await expect(bulls.getByRole("button").first()).toContainText("01");
+  await expect(bulls.getByRole("button", { name: /ALPHA/ })).toContainText("▲2");
+  await expect(bulls.getByRole("button", { name: /GAMMA/ })).toContainText("▼2");
+  await expect(bulls.getByRole("button", { name: /ALPHA/ })).toHaveClass(/is-pick/);
+  await expect(bulls.getByRole("button", { name: /BETA/ })).toHaveClass(/is-event/);
+  // ↓ moves along the rows.
+  await bulls.getByRole("button", { name: /ALPHA/ }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(bulls.getByRole("button", { name: /BETA/ })).toBeFocused();
+
+  // Sectors: a cell per stock; a board stock's cell opens its setup.
+  const sectors = flow.getByRole("list", { name: "Sector flow" });
+  await expect(sectors.locator(".flow-cell")).toHaveCount(6);
+  await sectors.getByRole("button", { name: /DELTA/ }).click();
+  await expect(page.getByRole("dialog", { name: "DELTA setup" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  // A dot on a board opens its setup too.
+  await picture.locator('[data-symbol="ALPHA"]').click();
+  await expect(page.getByRole("dialog", { name: "ALPHA setup" })).toBeVisible();
 });
 
 test("Log in journal records a short Flow setup in the real journal and carries the old browser note (#131)", async ({ page }) => {
