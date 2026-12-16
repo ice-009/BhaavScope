@@ -1,19 +1,16 @@
 import type { ChartTradeOverlay, Drawing, TradeLevel } from "@/chart/types";
 import { tradeStats, type TradeLevels } from "@/chart/chartTrade";
-import type { TradeCreateRequest } from "@/contracts/api";
 import type { ChartInterval } from "@/core/market/intervals";
 
 // Trade on chart (#163): what a TradeCard puts on the chart and what the
-// floating bar works out from it. Pure (tested in chartTradeModel.test.ts):
-// the builders turn a plan idea, an open position, a paper trade or a Flow
-// setup into one ChartTrade; chartTradeSize sizes the levels as dragged with
-// the same capital and risk the plan uses; the rest are small helpers for the
-// bar's actions (journal entry, stop change, a saved drawing).
+// floating bar works out from it. An idea to think with, never an order or a
+// journal entry: dragging a level is a what-if. Pure (tested in
+// chartTradeModel.test.ts): the builders turn a plan idea, an open position, a
+// paper trade or a Flow setup into one ChartTrade; chartTradeSize sizes the
+// levels as dragged with the same capital and risk the plan uses (or shows
+// what a held size risks); tradeDrawing saves it as a drawing.
 
 export type ChartTradeSource = "plan" | "position" | "paper" | "flow";
-
-/** How "Log" records the trade in the journal: the request without the levels, the fill and the size. */
-export type JournalTemplate = Omit<TradeCreateRequest, "plannedEntry" | "stop" | "target" | "entryPrice" | "lots" | "entryAt" | "entryTimeKnown" | "notes">;
 
 export interface ChartTrade extends ChartTradeOverlay {
   /** One per card: a second "Show on chart" of the same card keeps the dragged levels. */
@@ -27,19 +24,15 @@ export interface ChartTrade extends ChartTradeOverlay {
   lot: number | null;
   /** The chart it opens on: daily for plan, positions and paper; 5-minute for Flow. */
   interval: ChartInterval;
-  /** An open trade in the journal: a dropped stop or target is saved to it (the stop audited, #42). */
-  tradeId?: string;
   /** The size already held (an open position or a paper trade): lots, or shares for cash. The bar shows its risk, not a new size. */
   held?: number | null;
-  /** "Log" in the bar: present for an idea or setup not yet in the journal. */
-  journal?: JournalTemplate | null;
   /** The research verdict the card shows (an evidence R, "Unproven"): it stays one glance away on the chart too. */
   flag?: { text: string; tone: "pos" | "neg" | "warn"; title: string } | null;
 }
 
 const EDIT_STOP_TARGET: readonly TradeLevel[] = ["stop", "target"];
 
-/** A daily plan idea (#162 IdeaCard). Long futures; logging it is "I took it" with the levels on the chart. */
+/** A daily plan idea (#162 IdeaCard): long futures, its stop and target to play with. */
 export function planIdeaTrade(idea: {
   symbol: string;
   screenId: string;
@@ -63,19 +56,10 @@ export function planIdeaTrade(idea: {
     editable: EDIT_STOP_TARGET,
     lot: idea.size.lot || null,
     interval: "1d",
-    journal: {
-      symbol: idea.symbol,
-      screenId: idea.screenId,
-      exitRule: idea.exitRule,
-      holdSessions: idea.holdSessions,
-      lotSize: idea.size.lot,
-      entryKind: idea.entry.kind,
-      planLots: idea.size.status === "ok" ? idea.size.lots : 0,
-    },
   };
 }
 
-/** An open position from the journal: the fill is the entry; a dropped stop or target is saved. */
+/** An open position from the journal: the fill is the entry and the lots held size the risk. Dragging is a what-if: the journal is never changed from the chart. */
 export function positionTrade(trade: {
   id: string;
   symbol: string;
@@ -90,7 +74,6 @@ export function positionTrade(trade: {
   source: "plan" | "flow";
 }, setupName: string): ChartTrade {
   const levels = { entry: trade.entryPrice, stop: trade.stop, target: trade.target };
-  const open = trade.status === "open";
   return {
     key: `position:${trade.id}`,
     symbol: trade.symbol,
@@ -100,15 +83,14 @@ export function positionTrade(trade: {
     ...levels,
     original: levels,
     label: `Fill · ${setupName}`,
-    editable: open ? EDIT_STOP_TARGET : [],
+    editable: trade.status === "open" ? EDIT_STOP_TARGET : [],
     lot: trade.instrument === "cash" ? 1 : trade.lotSize,
     interval: trade.source === "flow" ? "5m" : "1d",
-    tradeId: open ? trade.id : undefined,
     held: trade.lots,
   };
 }
 
-/** A paper trade in a replay: drawn as taken; a drag is a what-if (never saved: the replay grades the trade as taken). */
+/** A paper trade in a replay: drawn as taken; a drag is a what-if (the replay grades the trade as taken). */
 export function paperTrade(trade: { id: string; symbol: string; plannedEntry: number; stop: number; target: number | null; lots: number; lotSize: number; entryPrice: number | null }, screenName: string): ChartTrade {
   const levels = { entry: trade.entryPrice ?? trade.plannedEntry, stop: trade.stop, target: trade.target };
   return {
@@ -135,13 +117,11 @@ export function flowTrade(input: {
   ladder: { z: number; s1: number; targets: Array<{ price: number }> };
   block: { top: number; bottom: number; candleTime: number } | null;
   lot: number | null;
-  /** The pick (or snapshot setup) it would be logged as; null when it can't be logged (already in the journal, an earlier day). */
-  setupId: string | null;
 }): ChartTrade {
   const levels = { entry: input.ladder.z, stop: input.ladder.s1, target: input.ladder.targets[0]?.price ?? null };
   const side = input.side === "bull" ? "long" : "short";
   return {
-    key: `flow:${input.symbol}:${input.setupId ?? `${levels.entry}`}`,
+    key: `flow:${input.symbol}:${input.side}:${levels.entry}`,
     symbol: input.symbol,
     source: "flow",
     side,
@@ -153,9 +133,6 @@ export function flowTrade(input: {
     zone: input.block ? { top: input.block.top, bottom: input.block.bottom, time: input.block.candleTime } : null,
     lot: input.instrument === "cash" ? 1 : input.lot,
     interval: "5m",
-    journal: input.setupId
-      ? { symbol: input.symbol, screenId: "flow", source: "flow", setupId: input.setupId, side, instrument: input.instrument, exitRule: "intraday", holdSessions: 1, lotSize: input.instrument === "cash" ? 1 : (input.lot ?? 1) }
-      : null,
   };
 }
 
@@ -226,27 +203,6 @@ export function rrText(levels: TradeLevels): string {
 /** Which levels differ from the card's. */
 export function changedLevels(trade: Pick<ChartTrade, "entry" | "stop" | "target" | "original">): TradeLevel[] {
   return (["entry", "stop", "target"] as const).filter((level) => trade[level] !== trade.original[level]);
-}
-
-/** The journal update for an open position after a drop: only what changed (the stop is audited server-side). */
-export function positionUpdate(trade: Pick<ChartTrade, "stop" | "target" | "original">): { stop?: number; target?: number | null } | null {
-  const patch: { stop?: number; target?: number | null } = {};
-  if (trade.stop !== trade.original.stop) patch.stop = trade.stop;
-  if (trade.target !== trade.original.target) patch.target = trade.target;
-  return Object.keys(patch).length ? patch : null;
-}
-
-/**
- * "Log": the journal entry for the trade as planned (the card's levels, so
- * the record shows the plan), and the stop or target moved on the chart as an
- * edit after it, so the coach can tell a changed stop from the plan (#42).
- */
-export function journalEntry(trade: ChartTrade, fill: number, quantity: number, at: number): { create: TradeCreateRequest; then: { stop?: number; target?: number | null } | null } | null {
-  if (!trade.journal || !(fill > 0) || !(quantity >= 1)) return null;
-  return {
-    create: { ...trade.journal, plannedEntry: trade.original.entry, stop: trade.original.stop, target: trade.original.target, entryPrice: fill, lots: quantity, entryAt: at },
-    then: positionUpdate(trade),
-  };
 }
 
 /** "Save as drawing": the trade as a Long/Short Position drawing from the last bar, `bars` wide (it then shows on every timeframe). */

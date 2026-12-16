@@ -45,7 +45,7 @@ import { ChartOverlays } from "./ChartOverlays";
 import { AUTO_PATTERNS_ID, chartIndicators, isMovingAverage, type OverlayItem } from "./overlayModel";
 import { ChartTradeBar } from "./ChartTradeBar";
 import { tradeDrawing } from "./chartTradeModel";
-import { clearChartTrade, commitChartTrade, setChartTradeLevels, useChartTrade } from "./chartTradeStore";
+import { clearChartTrade, setChartTradeLevels, useChartTrade } from "./chartTradeStore";
 
 interface Selection {
   id: string;
@@ -104,12 +104,10 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
   const hoveredRef = useRef(false);
   const syncRef = useRef(syncCrosshair);
   // Trade on chart (#163): the trade from a TradeCard, when it is this chart's stock.
-  const chartTrade = useChartTrade((state) => state.trade);
+  const chartTrade = useChartTrade();
   const ownTrade = chartTrade && chartTrade.symbol === cell.symbol ? chartTrade : null;
   const [tradeBox, setTradeBox] = useState<ChartTradeBox | null>(null);
   const [tradeLevel, setTradeLevel] = useState<TradeLevel | null>(null);
-  /** A position's stop or target is saved a moment after the last drop or nudge, not on every key press. */
-  const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Loads older bars when the chart is scrolled to its left edge (set by the history effect). */
   const needOlderRef = useRef<(() => void) | null>(null);
   /** Replay (#32): every bar read, up to `through` (after the day shown); the engine gets only those revealed. */
@@ -175,12 +173,7 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
       },
       onNeedOlder: () => needOlderRef.current?.(),
       onLastBar: setLastBarTime,
-      onChartTradeChange: (levels, done) => {
-        setChartTradeLevels(levels);
-        if (!done) return;
-        if (commitTimer.current) clearTimeout(commitTimer.current);
-        commitTimer.current = setTimeout(() => void commitChartTrade(), 600);
-      },
+      onChartTradeChange: (levels) => setChartTradeLevels(levels),
       onTradeLevelSelect: setTradeLevel,
       onChartTradeBox: setTradeBox,
     });
@@ -191,10 +184,6 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
       if (source !== index) engine.setExternalCrosshair(syncRef.current ? time : null);
     });
     return () => {
-      if (commitTimer.current) {
-        clearTimeout(commitTimer.current);
-        void commitChartTrade();
-      }
       unsubscribeSync();
       publishCrosshair(index, null);
       engine.destroy();

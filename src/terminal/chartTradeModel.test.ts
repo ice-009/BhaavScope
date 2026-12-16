@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedLevels, chartTradeSize, flowTrade, journalEntry, paperTrade, planIdeaTrade, positionTrade, positionUpdate, rrText, tradeDrawing } from "./chartTradeModel";
+import { changedLevels, chartTradeSize, flowTrade, paperTrade, planIdeaTrade, positionTrade, rrText, tradeDrawing } from "./chartTradeModel";
 
 const IDEA = {
   symbol: "TCS",
@@ -15,28 +15,25 @@ const IDEA = {
 const POSITION = { id: "t1", symbol: "SBIN", side: "long" as const, instrument: "futures" as const, entryPrice: 812.4, stop: 798, target: 842, lots: 2, lotSize: 750, status: "open" as const, source: "plan" as const };
 
 describe("builders", () => {
-  it("a plan idea: long futures, stop and target draggable, logged as 'I took it'", () => {
+  it("a plan idea: long futures, stop and target draggable", () => {
     const trade = planIdeaTrade(IDEA, "Strong close");
     expect(trade).toMatchObject({ symbol: "TCS", source: "plan", side: "long", instrument: "futures", entry: 4012.5, stop: 3950, target: 4137.5, lot: 175, interval: "1d", editable: ["stop", "target"] });
     expect(trade.label).toBe("Buy above · Strong close");
     expect(planIdeaTrade({ ...IDEA, entry: { kind: "close", price: 4012.5 } }, "Strong close").label).toBe("Strong close");
     expect(trade.original).toEqual({ entry: 4012.5, stop: 3950, target: 4137.5 });
-    expect(trade.journal).toEqual({ symbol: "TCS", screenId: "swing-strong-close", exitRule: "stop-target", holdSessions: 10, lotSize: 175, entryKind: "buy-stop", planLots: 2 });
-    expect(planIdeaTrade({ ...IDEA, size: { lot: 175, status: "too-big", lots: 0 } }, "x").journal?.planLots).toBe(0);
   });
 
-  it("an open position: the fill is the entry, drops are saved to it; a closed one is read-only", () => {
+  it("an open position: the fill is the entry and the lots held size the risk; a closed one is read-only", () => {
     const trade = positionTrade(POSITION, "Strong close");
-    expect(trade).toMatchObject({ entry: 812.4, tradeId: "t1", editable: ["stop", "target"], lot: 750, interval: "1d", held: 2 });
-    expect(trade.journal).toBeUndefined();
-    expect(positionTrade({ ...POSITION, status: "closed" }, "x")).toMatchObject({ tradeId: undefined, editable: [] });
+    expect(trade).toMatchObject({ entry: 812.4, editable: ["stop", "target"], lot: 750, interval: "1d", held: 2 });
+    expect(Object.keys(trade)).not.toContain("tradeId");
+    expect(positionTrade({ ...POSITION, status: "closed" }, "x")).toMatchObject({ editable: [] });
     expect(positionTrade({ ...POSITION, source: "flow", instrument: "cash", lotSize: 1 }, "Flow")).toMatchObject({ interval: "5m", lot: 1 });
   });
 
-  it("a paper trade: entered at its fill (or the planned entry), never logged", () => {
+  it("a paper trade: entered at its fill (or the planned entry)", () => {
     const paper = { id: "p1", symbol: "INFY", plannedEntry: 1500, stop: 1460, target: null, lots: 1, lotSize: 400, entryPrice: null };
     expect(paperTrade(paper, "Pullback")).toMatchObject({ entry: 1500, target: null, source: "paper", held: 1 });
-    expect(paperTrade(paper, "Pullback").journal).toBeUndefined();
     expect(paperTrade({ ...paper, entryPrice: 1502 }, "Pullback").entry).toBe(1502);
   });
 
@@ -48,11 +45,9 @@ describe("builders", () => {
       ladder: { z: 1650, s1: 1662, targets: [{ price: 1630 }, { price: 1620 }] },
       block: { top: 1652, bottom: 1648, candleTime: 1_700_000_000_000 },
       lot: null,
-      setupId: "pick-9",
     });
     expect(trade).toMatchObject({ side: "short", entry: 1650, stop: 1662, target: 1630, interval: "5m", lot: 1, zone: { top: 1652, bottom: 1648, time: 1_700_000_000_000 } });
-    expect(trade.journal).toMatchObject({ source: "flow", screenId: "flow", setupId: "pick-9", side: "short", instrument: "cash", exitRule: "intraday", lotSize: 1 });
-    expect(flowTrade({ symbol: "X", side: "bull", instrument: "futures", ladder: { z: 10, s1: 9, targets: [] }, block: null, lot: 500, setupId: null })).toMatchObject({ target: null, zone: null, journal: null, lot: 500 });
+    expect(flowTrade({ symbol: "X", side: "bull", instrument: "futures", ladder: { z: 10, s1: 9, targets: [] }, block: null, lot: 500 })).toMatchObject({ target: null, zone: null, lot: 500 });
   });
 });
 
@@ -101,26 +96,6 @@ describe("bar helpers", () => {
     expect(rrText({ entry: 100, stop: 90, target: null })).toBe("—");
     expect(changedLevels(moved)).toEqual(["stop"]);
     expect(changedLevels(planIdeaTrade(IDEA, "x"))).toEqual([]);
-  });
-
-  it("saves only what changed on a position", () => {
-    const trade = positionTrade(POSITION, "x");
-    expect(positionUpdate(trade)).toBeNull();
-    expect(positionUpdate({ ...trade, stop: 805 })).toEqual({ stop: 805 });
-    expect(positionUpdate({ ...trade, target: 850 })).toEqual({ target: 850 });
-  });
-
-  it("logs the plan's levels, then the moved stop as an edit (so the coach sees it)", () => {
-    const entry = journalEntry(moved, 4015, 2, 1_700_000_000_000)!;
-    expect(entry.create).toMatchObject({ symbol: "TCS", plannedEntry: 4012.5, stop: 3950, target: 4137.5, entryPrice: 4015, lots: 2, entryAt: 1_700_000_000_000, entryKind: "buy-stop" });
-    expect(entry.then).toEqual({ stop: 3970 });
-    expect(journalEntry(planIdeaTrade(IDEA, "x"), 4015, 2, 0)!.then).toBeNull();
-  });
-
-  it("won't log without a template, a fill or a size", () => {
-    expect(journalEntry(positionTrade(POSITION, "x"), 800, 1, 0)).toBeNull();
-    expect(journalEntry(moved, 0, 1, 0)).toBeNull();
-    expect(journalEntry(moved, 4015, 0, 0)).toBeNull();
   });
 
   it("turns the trade into a Long/Short Position drawing", () => {

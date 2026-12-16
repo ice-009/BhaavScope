@@ -82,8 +82,6 @@ export function FlowSetup({ row, board, historical, onClose }: { row: FlowRow; b
           ladder,
           block: setup?.active ?? null,
           lot: sizeLot,
-          // "Log" on the chart only while it could be logged here: today's board, not in the journal yet.
-          setupId: !loggedTrade && !historical && today ? reference : null,
         }),
         flag: board.mode === "watch" ? { text: "Unproven", tone: "warn", title: "No proven edge: the research gate hasn't passed, so the board is a watch list." } : null,
       });
