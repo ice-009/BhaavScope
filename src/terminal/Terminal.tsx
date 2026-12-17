@@ -31,6 +31,7 @@ import { useHighLowPolling } from "@/client/highLowFeed";
 import { SmcGuide } from "./SmcGuide";
 import { LayoutGuide } from "./LayoutGuide";
 import { Watchlist } from "./Watchlist";
+import { clearChartTrade } from "./chartTradeStore";
 import { LAYOUTS, addToWatchlist, engines, getState, setTool, toggleWatchlist, updateActiveCell, updateCell, updateScreener, useTerminal } from "./store";
 import { TerminalUIContext, type TerminalUI } from "./ui";
 import { useScreenerPolling } from "@/client/screenerFeed";
@@ -166,7 +167,8 @@ function Workspace() {
       const engine = engines.get(getState().activeCell);
 
       if (event.key === "Escape") {
-        engine?.cancel();
+        // A pending drawing, a tool or a selection goes first; then a trade drawn from a card (#163).
+        if (!engine?.cancel()) clearChartTrade();
         return;
       }
       if (event.key === "Delete" || event.key === "Backspace") {
@@ -249,7 +251,7 @@ function Workspace() {
 
 /**
  * The open dock sub-view (#159). Trade: Today, Positions (your open trades, or the replay's
- * paper trades in the Time Machine), Intraday (Flow), Journal. Scan: Setups (Explore), Compare,
+ * paper trades in the Time Machine), Journal. Flow: Intraday. Scan: Setups (Explore), Compare,
  * Day high/low. Research: Value, Backtest, Lab.
  */
 function DockPanel({ view, pastDay }: { view: DockView; pastDay: boolean }) {

@@ -1,4 +1,5 @@
-import type { Anchor, ChartType, CompareOverlay, Drawing, ExpectedMoveOverlay, LegendState, PaneLayout, ScaleMode, SupportLineOverlay, Tool, TradePlanOverlay } from "@/chart/types";
+import type { Anchor, ChartTradeOverlay, ChartType, CompareOverlay, Drawing, ExpectedMoveOverlay, LegendState, PaneLayout, ScaleMode, SupportLineOverlay, Tool, TradeLevel, TradePlanOverlay } from "@/chart/types";
+import { levelAt, moveLevel, nudgeLevel, rrBoxSpan, sameLevels, signedPct, tradeStats, type TradeLevels } from "./chartTrade";
 import type { Bar, IndicatorConfig } from "@/core/types";
 import { DARK_THEME, seriesColor, type ChartTheme } from "./theme";
 import { INDICATORS, outputOffset, resolveParams, type IndicatorDef, type OutputDef, type Series } from "@/core/indicators/indicators";
@@ -49,6 +50,22 @@ export interface EngineCallbacks {
   onNeedOlder?(): void;
   /** The newest bar's time changed (data loaded, a live bar began, a replay revealed one); null without bars. */
   onLastBar?(time: number | null): void;
+  /** Trade on chart (#163): a level was dragged or nudged; `done` once the drag is released (or after a nudge). */
+  onChartTradeChange?(levels: TradeLevels, done: boolean): void;
+  /** Trade on chart: the level picked for the arrow keys (a click on its line), or null. */
+  onTradeLevelSelect?(level: TradeLevel | null): void;
+  /** Trade on chart: where its R:R box is in the canvas (for the floating bar), or null when none is drawn. */
+  onChartTradeBox?(box: ChartTradeBox | null): void;
+}
+
+/** The R:R box of a trade on the chart, in canvas pixels. */
+export interface ChartTradeBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  plotWidth: number;
+  plotHeight: number;
 }
 
 /** How close to the oldest bar the view gets before `onNeedOlder` fires. */
@@ -91,7 +108,8 @@ type DragState =
   | { kind: "priceScale"; pane: Pane; startY: number; startMin: number; startMax: number }
   | { kind: "timeScale"; startX: number; startSpacing: number }
   | { kind: "separator"; upper: Pane; lower: Pane; startY: number; startUpper: number; startLower: number }
-  | { kind: "drawing"; id: string; hit: DrawingHit; startX: number; startY: number; origin: Anchor[]; moved: boolean };
+  | { kind: "drawing"; id: string; hit: DrawingHit; startX: number; startY: number; origin: Anchor[]; moved: boolean }
+  | { kind: "tradeLevel"; level: TradeLevel; startY: number; moved: boolean };
 
 interface PendingDrawing {
   drawing: Drawing;
@@ -164,6 +182,12 @@ export class ChartEngine {
   private drawingColorIndex = 0;
   private drawingsVisible = true;
   private tradePlan: TradePlanOverlay | null = null;
+  /** Trade on chart (#163): drawn from a TradeCard, its editable levels draggable. */
+  private chartTrade: ChartTradeOverlay | null = null;
+  /** The trade level picked for the arrow keys, and the one under the pointer. */
+  private tradeLevel: TradeLevel | null = null;
+  private tradeHover: TradeLevel | null = null;
+  private lastTradeBoxKey = "";
   private expectedMove: ExpectedMoveOverlay | null = null;
   /** The right offset the cones last set (so a later anchor may move it again while the user hasn't scrolled). */
   private coneRightOffset: number | null = null;
@@ -262,7 +286,7 @@ export class ChartEngine {
     if (meta.resetView) {
       this.stopMotion();
       this.barSpacing = DEFAULT_BAR_SPACING;
-      this.rightOffset = this.tradePlan ? PLAN_RIGHT_OFFSET : DEFAULT_RIGHT_OFFSET;
+      this.rightOffset = this.tradePlan || this.chartTrade ? PLAN_RIGHT_OFFSET : DEFAULT_RIGHT_OFFSET;
       this.coneRightOffset = null;
       for (const pane of this.panes) pane.auto = true;
     }
@@ -452,6 +476,55 @@ export class ChartEngine {
   }
 
   /**
+   * Show (or clear) a trade on the chart (#163). Like the plan, it gets room on
+   * the right for its R:R box unless the user has scrolled the view. The same
+   * levels again (the echo of a drag) change nothing.
+   */
+  setChartTrade(trade: ChartTradeOverlay | null) {
+    const current = this.chartTrade;
+    const same =
+      trade === current ||
+      (trade && current && sameLevels(trade, current) && trade.side === current.side && trade.label === current.label &&
+        trade.editable.join() === current.editable.join() && trade.zone?.top === current.zone?.top && trade.zone?.bottom === current.zone?.bottom && trade.zone?.time === current.zone?.time);
+    if (same) return;
+    if (this.drag?.kind === "tradeLevel" && trade) return; // the drag owns the levels until it is released
+    this.chartTrade = trade;
+    if (!trade) this.tradeHover = null;
+    if (!trade || (this.tradeLevel && !trade.editable.includes(this.tradeLevel))) this.selectTradeLevel(null);
+    if (trade && !current && Math.abs(this.rightOffset - DEFAULT_RIGHT_OFFSET) < 0.5) {
+      this.rightOffset = PLAN_RIGHT_OFFSET;
+      this.clampView();
+    }
+    this.invalidate();
+  }
+
+  /** Pick the trade level the arrow keys move (null: none). */
+  selectTradeLevel(level: TradeLevel | null) {
+    const next = level && this.chartTrade?.editable.includes(level) ? level : null;
+    if (next === this.tradeLevel) return;
+    this.tradeLevel = next;
+    this.callbacks.onTradeLevelSelect?.(next);
+    this.invalidate();
+  }
+
+  getTradeLevel() {
+    return this.tradeLevel;
+  }
+
+  /** Move the picked trade level by whole ticks; false when there is nothing to move. */
+  nudgeTradeLevel(steps: number): boolean {
+    const trade = this.chartTrade;
+    const level = this.tradeLevel;
+    if (!trade || !level) return false;
+    const next = nudgeLevel(trade, level, steps);
+    if (sameLevels(next, trade)) return true;
+    this.chartTrade = { ...trade, ...next };
+    this.callbacks.onChartTradeChange?.(next, true);
+    this.invalidate();
+    return true;
+  }
+
+  /**
    * Show (or clear) the expected-move cones. Like the trade plan, the first
    * expiry gets room on the right unless the user has scrolled the view.
    */
@@ -460,7 +533,7 @@ export class ChartEngine {
     this.expectedMove = overlay;
     const untouched = [DEFAULT_RIGHT_OFFSET, PLAN_RIGHT_OFFSET, this.coneRightOffset].some((value) => value !== null && Math.abs(this.rightOffset - value) < 0.5);
     if (untouched) {
-      const base = this.tradePlan ? PLAN_RIGHT_OFFSET : DEFAULT_RIGHT_OFFSET;
+      const base = this.tradePlan || this.chartTrade ? PLAN_RIGHT_OFFSET : DEFAULT_RIGHT_OFFSET;
       const visibleSlots = this.plotWidth > 0 ? this.plotWidth / this.barSpacing : 100;
       const cap = Math.floor(visibleSlots * CONE_MAX_RIGHT_SHARE);
       // As many expiries as fit in the space allowed; at least the start of the first.
@@ -928,6 +1001,14 @@ export class ChartEngine {
           if (level > max) max = level;
         }
       }
+      // Keep a trade on the chart in view: its R:R box sits right of the last bar (#163).
+      const trade = this.chartTrade;
+      if (trade && Number.isFinite(min) && trade.entry >= min * 0.5 && trade.entry <= max * 2) {
+        for (const level of [trade.stop, trade.entry, trade.target ?? trade.entry, trade.zone?.top ?? trade.entry, trade.zone?.bottom ?? trade.entry]) {
+          if (level < min) min = level;
+          if (level > max) max = level;
+        }
+      }
       // Keep the cones' 1σ edges in view where they're on screen (2σ may run off the pane).
       const cones = this.expectedMove;
       const anchor = cones ? this.barIndexOfTime(cones.anchorTime) : null;
@@ -1149,6 +1230,7 @@ export class ChartEngine {
     this.drawTimeAxis(timeTicks);
     this.drawCrosshair();
     this.emitLegend();
+    this.emitTradeBox();
   }
 
   private measurePriceAxis() {
@@ -1240,6 +1322,7 @@ export class ChartEngine {
     this.drawExpectedMove(pane, annotationCoords.placed);
     this.drawSupportLines(pane, annotationCoords.placed);
     this.drawAlertLines(pane, annotationCoords.placed);
+    this.drawChartTrade(pane, annotationCoords.placed);
     this.drawCorporateActions(pane, from, to);
     for (const ann of visibleAnnotations) renderAnnotationMarks(this.ctx, ann, annotationCoords);
     this.drawLastPriceLine(pane);
@@ -1288,6 +1371,166 @@ export class ChartEngine {
     }
     ctx.stroke();
     ctx.restore();
+  }
+
+  // ---------------------------------------------------------------- trade on chart (#163)
+
+  /** The trade's R:R box x span this frame (see chartTrade.ts rrBoxSpan). */
+  private tradeBoxSpan() {
+    if (!this.bars.length) return null;
+    return rrBoxSpan(this.indexToX(this.bars.length - 1), this.barSpacing, this.plotWidth);
+  }
+
+  /** The editable trade level under (x, y): on its line, anywhere left of the box's right edge. */
+  private hitTradeLevel(x: number, y: number): TradeLevel | null {
+    const trade = this.chartTrade;
+    if (!trade || !this.bars.length || !trade.editable.length) return null;
+    const span = this.tradeBoxSpan();
+    if (x > (span?.right ?? this.plotWidth) + 6) return null;
+    const main = this.mainPane;
+    return levelAt(trade, (price) => this.valueToY(main, price), y, 5);
+  }
+
+  private dragTradeLevel(drag: Extract<DragState, { kind: "tradeLevel" }>, y: number) {
+    const trade = this.chartTrade;
+    if (!trade) return;
+    if (!drag.moved && Math.abs(y - drag.startY) <= 2) return;
+    drag.moved = true;
+    const next = moveLevel(trade, drag.level, this.yToValue(this.mainPane, y));
+    if (sameLevels(next, trade)) return;
+    this.chartTrade = { ...trade, ...next };
+    this.callbacks.onChartTradeChange?.(next, false);
+  }
+
+  /**
+   * The trade from a TradeCard: an order-block zone (Flow), the entry, stop and
+   * target as lines across the plot, the R:R box right of the last bar (green
+   * reward over red risk, the R:R on the entry line) with a handle per
+   * draggable level, and the levels' labels left of the box.
+   */
+  private drawChartTrade(pane: Pane, placedRects: Array<[number, number, number, number]>) {
+    const trade = this.chartTrade;
+    const span = this.tradeBoxSpan();
+    if (!trade || !span) return;
+    const ctx = this.ctx;
+    const { up, down } = this.theme;
+    const y = (price: number) => Math.round(this.valueToY(pane, price)) + 0.5;
+    const yEntry = y(trade.entry);
+    const yStop = y(trade.stop);
+    const yTarget = trade.target !== null ? y(trade.target) : null;
+    const stats = tradeStats(trade);
+    const long = trade.side === "long";
+    ctx.save();
+
+    if (trade.zone) {
+      const zx = Math.max(0, this.indexToX(this.timeToIndex(trade.zone.time)) - this.barSpacing / 2);
+      const top = y(Math.max(trade.zone.top, trade.zone.bottom));
+      const bottom = y(Math.min(trade.zone.top, trade.zone.bottom));
+      if (zx < span.right) {
+        ctx.fillStyle = withAlpha(long ? up : down, 0.12);
+        ctx.fillRect(zx, top, span.right - zx, Math.max(1, bottom - top));
+        ctx.strokeStyle = withAlpha(long ? up : down, 0.45);
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeRect(zx, top, span.right - zx, Math.max(1, bottom - top));
+        ctx.setLineDash([]);
+      }
+    }
+
+    // The box: reward over risk.
+    const width = span.right - span.left;
+    if (yTarget !== null) {
+      ctx.fillStyle = withAlpha(up, 0.22);
+      ctx.fillRect(span.left, Math.min(yTarget, yEntry), width, Math.abs(yEntry - yTarget));
+    }
+    ctx.fillStyle = withAlpha(down, 0.22);
+    ctx.fillRect(span.left, Math.min(yStop, yEntry), width, Math.abs(yEntry - yStop));
+
+    const line = (level: TradeLevel, yy: number, color: string, dash: number[]) => {
+      const active = level === this.tradeLevel || level === this.tradeHover || (this.drag?.kind === "tradeLevel" && this.drag.level === level);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = active ? 2 : 1;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(0, yy);
+      ctx.lineTo(span.right, yy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (!trade.editable.includes(level)) return;
+      // A square handle at the box's right edge: filled while picked.
+      const size = active ? 9 : 8;
+      ctx.fillStyle = level === this.tradeLevel ? color : this.theme.background;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.rect(Math.round(span.right - size / 2) + 0.5, Math.round(yy - size / 2) + 0.5, size - 1, size - 1);
+      ctx.fill();
+      ctx.stroke();
+    };
+    line("stop", yStop, down, []);
+    if (yTarget !== null) line("target", yTarget, up, []);
+    line("entry", yEntry, this.theme.textStrong, [5, 3]);
+
+    // The R:R on the entry line, in the box.
+    ctx.font = this.theme.font;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    const rrText = stats.rr !== null ? `${stats.rr.toFixed(1)}R` : "—";
+    const rrWidth = ctx.measureText(rrText).width + 12;
+    const midX = (span.left + span.right) / 2;
+    ctx.fillStyle = this.theme.neutralTag;
+    ctx.beginPath();
+    ctx.roundRect(midX - rrWidth / 2, yEntry - 9, rrWidth, 18, 3);
+    ctx.fill();
+    ctx.fillStyle = this.theme.tagText;
+    ctx.fillText(rrText, midX, yEntry + 0.5);
+
+    // Labels left of the box, kept off each other and off the legend (the frame's shared label list).
+    ctx.textAlign = "left";
+    const overlaps = (r: [number, number, number, number]) => placedRects.some(([x1, y1, x2, y2]) => r[0] < x2 && r[2] > x1 && r[1] < y2 && r[3] > y1);
+    const tag = (yy: number, text: string, color: string, below: boolean) => {
+      const w = ctx.measureText(text).width + 10;
+      const x = Math.max(2, span.left - w - 6);
+      const step = below ? 17 : -17;
+      let top = below ? yy + 3 : yy - 19;
+      for (let tries = 0; tries < 8 && overlaps([x, top, x + w, top + 16]); tries += 1) top += step;
+      // Ran off the top of the pane: below the line instead, still clear of the other labels.
+      if (top < pane.top + 2) {
+        top = yy + 3;
+        for (let tries = 0; tries < 8 && overlaps([x, top, x + w, top + 16]); tries += 1) top += 17;
+      }
+      placedRects.push([x, top, x + w, top + 16]);
+      ctx.fillStyle = withAlpha(this.theme.background, 0.88);
+      ctx.beginPath();
+      ctx.roundRect(x, top, w, 16, 3);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.fillText(text, x + 5, top + 8.5);
+    };
+    const targetAbove = yTarget !== null ? yTarget < yEntry : !long;
+    if (yTarget !== null && trade.target !== null && stats.targetPct !== null) tag(yTarget, `Target ${formatPrice(trade.target)} ${signedPct(stats.targetPct)}`, up, !targetAbove);
+    tag(yEntry, `${trade.label} · ${formatPrice(trade.entry)}`, this.theme.textStrong, targetAbove);
+    tag(yStop, `Stop ${formatPrice(trade.stop)} ${signedPct(stats.stopPct)}`, down, targetAbove);
+    ctx.restore();
+  }
+
+  /** Tell the owner where the R:R box is when it moved (the floating bar follows it). */
+  private emitTradeBox() {
+    if (!this.callbacks.onChartTradeBox) return;
+    const trade = this.chartTrade;
+    const span = trade ? this.tradeBoxSpan() : null;
+    let box: ChartTradeBox | null = null;
+    if (trade && span) {
+      const main = this.mainPane;
+      const ys = [trade.entry, trade.stop, trade.target ?? trade.entry].map((price) => this.valueToY(main, price));
+      const top = Math.max(main.top, Math.min(...ys));
+      const bottom = Math.min(main.top + main.height, Math.max(...ys));
+      box = { left: span.left, right: span.right, top, bottom: Math.max(top, bottom), plotWidth: this.plotWidth, plotHeight: main.top + main.height };
+    }
+    const key = box ? [box.left, box.right, box.top, box.bottom, box.plotWidth, box.plotHeight].map(Math.round).join(":") : "none";
+    if (key === this.lastTradeBoxKey) return;
+    this.lastTradeBoxKey = key;
+    this.callbacks.onChartTradeBox(box);
   }
 
   /** Support levels (Dip finder): full-width lines, the nearest solid and bolder, labels on pills at the right edge. */
@@ -2105,6 +2348,13 @@ export class ChartEngine {
             tags.push({ y: this.valueToY(pane, plan.entry), text: formatPrice(plan.entry), bg: this.theme.crosshairLabel, fg: this.theme.textStrong, priority: 2 });
           }
         }
+        if (this.chartTrade) {
+          const trade = this.chartTrade;
+          const picked = (level: TradeLevel) => (level === this.tradeLevel || level === this.tradeHover ? 0 : 1);
+          if (trade.target !== null) tags.push({ y: this.valueToY(pane, trade.target), text: formatPrice(trade.target), bg: this.theme.up, fg: this.theme.tagText, priority: picked("target") });
+          tags.push({ y: this.valueToY(pane, trade.stop), text: formatPrice(trade.stop), bg: this.theme.down, fg: this.theme.tagText, priority: picked("stop") });
+          tags.push({ y: this.valueToY(pane, trade.entry), text: formatPrice(trade.entry), bg: this.theme.neutralTag, fg: this.theme.tagText, priority: picked("entry") });
+        }
         for (const alert of this.alertLines) tags.push({ y: this.valueToY(pane, alert.price), text: formatPrice(alert.price), bg: this.theme.alert, fg: this.theme.alertText, priority: 2 });
         for (const line of this.supportLines) tags.push({ y: this.valueToY(pane, line.price), text: formatPrice(line.price), bg: this.theme.support, fg: this.theme.supportText, priority: line.nearest ? 2 : 3 });
         if (this.drawingsVisible) {
@@ -2338,6 +2588,7 @@ export class ChartEngine {
   private updateCursor(region?: Region, overDrawing?: { drawing: Drawing; hit: DrawingHit } | null) {
     let cursor = "crosshair";
     if (this.drag?.kind === "pan") cursor = "grabbing";
+    else if (this.drag?.kind === "tradeLevel" || (this.tradeHover && !this.drag)) cursor = "ns-resize";
     else if (this.drag?.kind === "drawing") cursor = "grabbing";
     else if (region?.kind === "priceAxis") cursor = "ns-resize";
     else if (region?.kind === "timeAxis") cursor = "ew-resize";
@@ -2479,6 +2730,17 @@ export class ChartEngine {
       return;
     }
 
+    const tradeHit = region.kind === "plot" && region.pane.id === "main" && this.tool === "cursor" ? this.hitTradeLevel(x, y) : null;
+    if (tradeHit) {
+      this.setSelected(null, "click");
+      this.selectTradeLevel(tradeHit);
+      this.drag = { kind: "tradeLevel", level: tradeHit, startY: y, moved: false };
+      this.updateCursor(region);
+      this.invalidate();
+      return;
+    }
+    if (region.kind === "plot") this.selectTradeLevel(null);
+
     if (region.kind === "plot") {
       const target = this.tool === "cursor" ? this.hitDrawing(x, y) : null;
       if (target) {
@@ -2595,9 +2857,13 @@ export class ChartEngine {
       }
     } else if (drag?.kind === "drawing") {
       this.dragDrawing(drag, x, y);
+    } else if (drag?.kind === "tradeLevel") {
+      this.dragTradeLevel(drag, y);
     } else {
       const region = this.regionAt(x, y);
-      const target = region.kind === "plot" && this.tool === "cursor" ? this.hitDrawing(x, y) : null;
+      const level = region.kind === "plot" && region.pane.id === "main" && this.tool === "cursor" ? this.hitTradeLevel(x, y) : null;
+      this.tradeHover = level;
+      const target = region.kind === "plot" && this.tool === "cursor" && !level ? this.hitDrawing(x, y) : null;
       this.hoveredId = target?.drawing.id ?? null;
       this.updateCursor(region, target);
     }
@@ -2655,6 +2921,7 @@ export class ChartEngine {
       this.advancePending(x, y);
     }
     if (this.drag?.kind === "drawing" && this.drag.moved) this.callbacks.onDrawingsChange?.(this.drawings);
+    if (this.drag?.kind === "tradeLevel" && this.drag.moved && this.chartTrade) this.callbacks.onChartTradeChange?.(this.chartTrade, true);
     if (this.drag?.kind === "pan") {
       const velocity = releaseVelocity(this.panSamples, event.timeStamp);
       if (Math.abs(velocity) >= INERTIA_MIN_SPEED) this.inertia = { velocity, last: performance.now() };
@@ -2669,6 +2936,7 @@ export class ChartEngine {
     if (this.drag) return;
     this.mouse = null;
     this.hoveredId = null;
+    this.tradeHover = null;
     if (this.lastCrosshairTime !== null) {
       this.lastCrosshairTime = null;
       this.callbacks.onCrosshairMove?.(null);

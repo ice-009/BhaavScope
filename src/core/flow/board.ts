@@ -1,6 +1,6 @@
 import { istParts } from "../market/session";
 import { FLOW_GATE } from "./gate";
-import { decidePicks, mergePicksToday, pickRecord, type PickCandidate } from "./picks";
+import { decidePicks, hasEventRisk, mergePicksToday, pickRecord, type PickCandidate } from "./picks";
 import { byStrength, flowStrength, rankStrengths, signedStrength } from "./strength";
 import { flowTags, rankSectors, relVolume, type FlowOiChange } from "./tags";
 import { FLOW_DEFAULTS, FLOW_ENGINE_VERSION, FLOW_SESSION } from "./types";
@@ -75,7 +75,10 @@ export function buildFlowBoard(input: FlowBoardInput): FlowBoard {
     if (reference && s.side && minutes >= FLOW_SESSION.firstBoard) {
       candidates.push({ quote, reference, strength: s, setup: setup && setup.asOf + 300_000 <= asOf ? setup : null });
     }
-    return { symbol: quote.symbol, sector, strength: value, relVolume: relVolume(quote.volume, input.volumeBaselines?.[quote.symbol] ?? null), turnoverCr: reference?.turnoverCr ?? null, pick: false };
+    return {
+      symbol: quote.symbol, sector, strength: value, relVolume: relVolume(quote.volume, input.volumeBaselines?.[quote.symbol] ?? null), turnoverCr: reference?.turnoverCr ?? null, pick: false,
+      movePct: s.movePct, side: s.side, event: reference ? hasEventRisk(quote, reference) : false,
+    };
   });
   const sectors = rankSectors([...groups.values()].map(g => ({ ...g, strength: g.strength / g.count })));
   const market = { nifty: input.nifty ?? null, bank: input.bank ?? null, vix: input.vix ?? null, phase: phaseAt(minutes), breadth };
@@ -105,6 +108,7 @@ export function buildFlowBoard(input: FlowBoardInput): FlowBoard {
   };
   const bull = rows("bull"), bear = rows("bear");
   const selected = new Set(fresh.map(record => record.symbol));
+  const contenders = new Set([...bull, ...bear].map(row => row.symbol));
   return { asOf, day, engineVersion: FLOW_ENGINE_VERSION, mode, market, instrument, bull, bear, sectors,
-    dots: dots.map(d => ({ ...d, pick: selected.has(d.symbol) })), picksToday: mergePicksToday(previous, fresh, day), freshness };
+    dots: dots.map(d => ({ ...d, pick: selected.has(d.symbol), contender: contenders.has(d.symbol) })), picksToday: mergePicksToday(previous, fresh, day), freshness };
 }

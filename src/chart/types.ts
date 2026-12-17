@@ -130,3 +130,24 @@ export interface SupportLineOverlay {
   /** The nearest support: drawn solid and bolder. */
   nearest: boolean;
 }
+
+/** A level of a trade drawn on the chart (#163). */
+export type TradeLevel = "entry" | "stop" | "target";
+
+/**
+ * A trade drawn on the chart from a TradeCard (#163): entry, stop and target as
+ * labelled lines and an R:R box right of the last bar, with an optional
+ * order-block zone (Flow setups). Not a drawing: never saved with the
+ * drawings; the levels in `editable` can be dragged (or nudged with the keys).
+ */
+export interface ChartTradeOverlay {
+  side: "long" | "short";
+  entry: number;
+  stop: number;
+  target: number | null;
+  /** "Plan · Strong close", "Position", "Flow"… shown on the entry line. */
+  label: string;
+  editable: readonly TradeLevel[];
+  /** A Flow setup's order block: shaded from its candle to the right edge. */
+  zone?: { top: number; bottom: number; time: number } | null;
+}

@@ -10,7 +10,9 @@ import { usePlanFeed } from "@/client/planFeed";
 import { refreshScreener, useScreenerFeed } from "@/client/screenerFeed";
 import { DivergingBar, Glyph, IconButton, InfoTip, PanelHeader, Pill, type Tone } from "./kit";
 import { useTerminal } from "./store";
-import { usePrefs } from "./uiPrefs";
+import { TodayPortfolio } from "./TodayPortfolio";
+import { excludedScreens } from "@/core/plan/explain";
+import { NotInPlan } from "./PlanNotInPlan";
 import { useMarketState, usePlanWithRisk } from "./usePlan";
 import { Icons } from "./icons";
 import { PlanSettings } from "./PlanSettings";
@@ -18,15 +20,7 @@ import { TodaysPlan } from "./PlanIdeas";
 import { JournalColumn } from "./PlanTrades";
 import { PlanRecord } from "./PlanRecord";
 import { PlanEvidence } from "./PlanEvidence";
-import { day, gapPct, rupees, signedPct } from "./planFormat";
-
-// The Plan panel (#147, on the UI kit): one header line with the market (its
-// state as a pill and NIFTY against its 200-day average as a bar), the risk
-// per trade and how fresh the matches are. Since #159 it draws three of the
-// Trade tab's sub-views: Today (today's plan, PlanIdeas, with two closed
-// disclosures at the foot, "Record & risk" and "How setups are picked"),
-// Positions (your open trades, PlanTrades) and Journal (PlanJournal, Coach).
-// The rules are in src/core/plan; these files only show them.
+import { day, gapPct, signedPct } from "./planFormat";
 
 /** The Trade tab's sub-views drawn by this panel (#159): Today (the plan), Positions (open trades), Journal (with the coach). */
 export type PlanPart = "today" | "positions" | "journal";
@@ -43,6 +37,7 @@ export function PlanPanel({ part = "today" }: { part?: PlanPart }) {
   const { plan, risk } = usePlanWithRisk();
   const state = useMarketState();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [details, setDetails] = useState(false);
   const ready = evidence?.status === "ready" ? evidence : null;
 
   return (
@@ -53,6 +48,7 @@ export function PlanPanel({ part = "today" }: { part?: PlanPart }) {
         actions={
           <>
             <Freshness data={data} evidence={evidence} />
+            {part === "today" && <IconButton size="sm" label="Trading history and setup details" icon={<Glyph.chart size={15} />} pressed={details} onClick={() => setDetails(!details)} />}
             <IconButton size="sm" label="Capital, risk per trade, most open trades" icon={<Icons.gear size={15} />} pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} />
             <IconButton size="sm" label="Re-check the screens now" icon={<Glyph.refresh size={15} />} disabled={loading} onClick={refreshScreener} />
           </>
@@ -63,13 +59,19 @@ export function PlanPanel({ part = "today" }: { part?: PlanPart }) {
       <div className="tx-plan-body">
         {part === "today" ? (
           <>
-            <div className="tx-plan-col">
-              <TodaysPlan plan={plan} state={state} evidence={ready} trades={trades} live={Boolean(data?.asOf?.live)} onSizing={() => setSettingsOpen(true)} />
-            </div>
-            <div className="tx-plan-foot">
-              <PlanRecord plan={plan} risk={risk} />
-              {ready && <PlanEvidence evidence={ready} />}
-              <p className="tx-plan-disclaimer">Planning aid, not advice. Orders go through your broker.</p>
+            {details && (
+              <div className="tx-plan-foot">
+                <PlanRecord plan={plan} risk={risk} />
+                {ready && <PlanEvidence evidence={ready} />}
+                {ready && plan && (
+                  <NotInPlan plan={plan} evidence={ready} trades={trades}
+                    excluded={excludedScreens(ready.table.screens, state, [...plan.eligible, ...plan.demoted.map((entry) => entry.screenId)])} />
+                )}
+              </div>
+            )}
+            <div className="tx-plan-grid">
+              <TodayPortfolio />
+              <TodaysPlan plan={plan} state={state} evidence={ready} trades={trades} live={Boolean(data?.asOf?.live)} />
             </div>
           </>
         ) : (
@@ -89,11 +91,8 @@ const STATE_PILL: Record<MarketState | "unknown", { tone: Tone; text: string }> 
 };
 const REGIME_TONE: Record<RegimeState, Tone> = { healthy: "pos", caution: "warn", "risk-off": "neg" };
 
-/** The header's one line: the market gate as a pill and a bar, the regime badge, and the risk per trade. */
+/** The header's one line: the market gate as a pill and a bar plus the regime badge. */
 function MarketStrip({ state, data }: { state: MarketState | null; data: ScreenerResponse | null }) {
-  const capital = usePrefs((prefs) => prefs.capital);
-  const riskPct = usePrefs((prefs) => prefs.riskPct);
-  const maxOpen = usePrefs((prefs) => prefs.maxOpen);
   const regime = data?.regime;
   const gap = gapPct(regime?.niftyClose, regime?.niftySma200);
   const pill = STATE_PILL[state ?? "unknown"];
@@ -109,12 +108,9 @@ function MarketStrip({ state, data }: { state: MarketState | null; data: Screene
           {regime.label}
         </Pill>
       )}
-      <span className="tx-plan-risk" title={`${riskPct}% of ${rupees(capital)} capital, at most ${maxOpen} trades open`}>
-        Risk <b>{rupees((capital * riskPct) / 100)}</b>
-      </span>
       <InfoTip label="About the market">
         {values}. Above it is an uptrend, below a downtrend: the plan uses only setups that held up in that market state over the last five years. The regime badge adds breadth: a caution
-        lowers long scores. Risk is what each trade loses at its stop ({riskPct}% of {rupees(capital)}).
+        lowers long scores.
       </InfoTip>
     </div>
   );

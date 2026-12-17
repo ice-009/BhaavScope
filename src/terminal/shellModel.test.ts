@@ -57,13 +57,13 @@ describe("command matching", () => {
   });
 });
 
-describe("the dock's three tabs (#159)", () => {
+describe("the dock's tabs (#159)", () => {
   it("holds every old tab as a sub-view, each in one tab", () => {
     const views = DOCK_TABS.flatMap((tab) => tab.views);
-    expect(DOCK_TABS.map((tab) => tab.label)).toEqual(["Trade", "Scan", "Research"]);
+    expect(DOCK_TABS.map((tab) => tab.label)).toEqual(["Trade", "Flow", "Scan", "Research"]);
     expect(new Set(views).size).toBe(views.length);
     for (const old of ["plan", "screener", "compare", "highlow", "flow", "backtest", "lab", "value"]) expect(views).toContain(old);
-    expect(tabOf("flow")).toBe("trade");
+    expect(tabOf("flow")).toBe("flow");
     expect(tabOf("highlow")).toBe("scan");
     expect(tabOf("lab")).toBe("research");
   });
@@ -76,8 +76,9 @@ describe("the dock's three tabs (#159)", () => {
     expect(migrateView(undefined)).toBe("plan");
   });
   it("remembers each tab's last sub-view, dropping ones in the wrong tab", () => {
-    expect(migrateLastViews(undefined, "compare")).toEqual({ trade: "plan", scan: "compare", research: "value" });
-    expect(migrateLastViews({ trade: "journal", scan: "lab", research: "backtest" }, "flow")).toEqual({ trade: "flow", scan: "screener", research: "backtest" });
+    expect(migrateLastViews(undefined, "compare")).toEqual({ trade: "plan", flow: "flow", scan: "compare", research: "value" });
+    expect(migrateLastViews({ trade: "journal", scan: "lab", research: "backtest" }, "flow")).toEqual({ trade: "journal", flow: "flow", scan: "screener", research: "backtest" });
+    expect(migrateLastViews({ trade: "flow" }, "flow").trade).toBe("plan");
   });
   it("writes one badge from the non-zero counts", () => {
     expect(badgeText([[2, "open"], [5, "ideas"]])).toBe("2 open · 5 ideas");

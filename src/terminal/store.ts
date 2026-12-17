@@ -53,8 +53,8 @@ export interface ScreenerPrefs {
   /** Panel fills the center column (charts hidden), like a maximized bottom panel. */
   maximized: boolean;
   /**
-   * The open sub-view of the bottom dock (#159): Trade › Today (plan), Positions, Intraday (flow),
-   * Journal; Scan › Setups (screener), Compare, Day high/low; Research › Value, Backtest, Lab.
+   * The open sub-view of the bottom dock (#159): Trade › Today (plan), Positions, Journal;
+   * Flow (intraday); Scan › Setups (screener), Compare, Day high/low; Research › Value, Backtest, Lab.
    */
   view: DockView;
   /** The last sub-view opened in each dock tab: a tab reopens where you left it. */
