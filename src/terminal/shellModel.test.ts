@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ApiUsageResponse } from "@/contracts/api";
-import { DOCK_TABS, badgeText, commandScore, feedState, filterCommands, hubState, migrateLastViews, migrateSidePanel, migrateView, quickDays, shortDay, tabOf, type Command } from "./shellModel";
+import { APP_PAGES, TRADING_GROUPS, hrefOf, pageOf, viewOfPath, DOCK_TABS, badgeText, commandScore, feedState, filterCommands, hubState, migrateLastViews, migrateSidePanel, migrateView, quickDays, shortDay, tabOf, type Command } from "./shellModel";
 
 describe("shortDay", () => {
   it("drops the year when it is this year", () => {
@@ -46,9 +46,9 @@ describe("hubState", () => {
 
 describe("command matching", () => {
   const commands: Command[] = [
-    { id: "a", group: "Tabs", label: "Plan" },
-    { id: "b", group: "Tabs", label: "Explore", keywords: "screener ideas" },
-    { id: "c", group: "Tabs", label: "Day High/Low" },
+    { id: "a", group: "Pages", label: "Plan" },
+    { id: "b", group: "Pages", label: "Explore", keywords: "screener ideas" },
+    { id: "c", group: "Pages", label: "Day High/Low" },
     { id: "d", group: "Actions", label: "Replay a day", keywords: "time machine" },
   ];
   it("ranks a label prefix over a word over initials", () => {
@@ -99,5 +99,25 @@ describe("the side rail's five panels (#159)", () => {
     expect(migrateSidePanel("results", "movers")).toEqual({ sidePanel: "market", marketTab: "results" });
     expect(migrateSidePanel("alerts", "sectors")).toEqual({ sidePanel: "alerts", marketTab: "sectors" });
     expect(migrateSidePanel("gone", 3)).toEqual({ sidePanel: "watchlist", marketTab: "movers" });
+  });
+});
+
+describe("pages (#191)", () => {
+  it("knows the page of a path", () => {
+    expect(["/", "/brief", "/trading", "/trading/intraday", "/portfolio", "/portfolio/dips"].map(pageOf)).toEqual(["chart", "chart", "trading", "trading", "portfolio", "portfolio"]);
+    expect(APP_PAGES.map((page) => page.href)).toEqual(["/", "/portfolio", "/trading"]);
+  });
+  it("gives every section a path and reads it back", () => {
+    for (const view of TRADING_GROUPS.flatMap((group) => group.sections.map((section) => section.view))) expect(viewOfPath(hrefOf(view))).toBe(view);
+    expect(hrefOf("plan")).toBe("/trading");
+    expect(hrefOf("flow")).toBe("/trading/intraday");
+    expect(hrefOf("value")).toBe("/portfolio");
+    expect(viewOfPath("/portfolio")).toBe("value");
+    expect(viewOfPath("/trading/nope")).toBe("plan");
+    expect(viewOfPath("/")).toBeNull();
+  });
+  it("puts every dock view somewhere", () => {
+    const placed = new Set([...TRADING_GROUPS.flatMap((group) => group.sections.map((section) => section.view)), "value"]);
+    expect(DOCK_TABS.flatMap((tab) => tab.views).filter((view) => !placed.has(view))).toEqual([]);
   });
 });

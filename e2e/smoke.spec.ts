@@ -111,13 +111,8 @@ test("open a signal's report card (#23)", async ({ page }) => {
 test("open the plan", async ({ page }) => {
   await openDockTab(page, "Today");
   const plan = page.getByRole("region", { name: "Trading", exact: true });
-  await page.getByTitle("Maximize panel").click();
-  const portfolio = page.getByRole("region", { name: "Portfolio", exact: true });
-  await expect(portfolio).toContainText("Long term");
-  await expect(portfolio.locator("button.tx-today-row")).toHaveCount(5);
-  await portfolio.getByRole("button", { name: /^View all/ }).click();
-  await expect(portfolio.locator("button.tx-today-row").nth(5)).toBeVisible();
-  await portfolio.getByRole("button", { name: "Show top 5" }).click();
+  // Today is the short-term plan only: the long-term portfolio is the Portfolio page (#191).
+  await expect(page.getByRole("region", { name: "Portfolio", exact: true })).toHaveCount(0);
   await expect(plan).toContainText("Short term");
   await expect(page.locator(".tx-plan-strip")).not.toContainText("Risk");
   await expect(page.getByText("Record & risk")).toHaveCount(0);
@@ -175,9 +170,8 @@ test("open the plan", async ({ page }) => {
   await expect(plan.locator(".tx-plan-ideas li").first()).toBeVisible();
   await page.getByTitle("Capital, risk per trade, most open trades").click();
   await page.setViewportSize({ width: 780, height: 900 });
-  await expect.poll(() => page.locator(".tx-plan-grid").evaluate((grid) =>
-    grid.children[1].getBoundingClientRect().top >= grid.children[0].getBoundingClientRect().bottom && grid.scrollWidth <= grid.clientWidth
-  )).toBe(true);
+  // Today is one column (#191) and never scrolls sideways on a narrow window.
+  await expect.poll(() => page.locator(".tx-plan-grid").evaluate((grid) => grid.children.length === 1 && grid.scrollWidth <= grid.clientWidth)).toBe(true);
 });
 
 test("see the plan's exposure, and size it by correlation (#40)", async ({ page }) => {

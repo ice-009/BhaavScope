@@ -19,7 +19,7 @@ import { chartedIdea } from "./ideaPrefill";
 import { openIdeaDialog } from "@/client/ideas";
 import { Glyph, cx } from "./kit";
 import { openReplayPicker } from "./ReplayPill";
-import { DOCK_TABS, filterCommands, type Command } from "./shellModel";
+import { DOCK_TABS, TRADING_GROUPS, filterCommands, type Command } from "./shellModel";
 import {
   LAYOUTS,
   addIndicator,
@@ -32,7 +32,6 @@ import {
   toggleMagnet,
   updateActiveCell,
   updateCell,
-  updateScreener,
   useTerminal,
   type MarketTab,
   type SidePanel,
@@ -78,8 +77,6 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const listRef = useRef<HTMLDivElement>(null);
   const replaying = useTimeMachine((state) => state.asOf !== null);
   const ideas = useScreenerFeed((feed) => feed.ideas.size);
-  const panelOpen = useTerminal((state) => state.screener.open);
-  const maximized = useTerminal((state) => state.screener.maximized);
   const interval = useTerminal((state) => state.cells[state.activeCell].interval);
   const layout = useTerminal((state) => state.layout);
   const compare = useTerminal((state) => state.cells[state.activeCell].compare ?? null);
@@ -105,13 +102,19 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   }, [query]);
 
   const commands = useMemo<PaletteCommand[]>(() => {
-    const tabs: PaletteCommand[] = DOCK_TABS.flatMap((tab) =>
-      tab.views.map((view): PaletteCommand => {
-        const meta = DOCK_VIEWS[view];
-        const Icon = Icons[meta.icon] as (props: { size?: number }) => React.ReactElement;
-        return { id: `tab-${view}`, group: "Tabs", label: `${tab.label} › ${meta.label}`, keywords: meta.keywords, icon: <Icon size={15} />, run: () => openDockView(view) };
-      }),
-    );
+    // The pages (#191) and Trading's sections; the old dock tab names stay among the keywords.
+    const tabs: PaletteCommand[] = [
+      { id: "page-chart", group: "Pages", label: "Chart", keywords: "charts drawings indicators", icon: <Icons.candles size={15} />, run: () => router.push("/") },
+      { id: "page-portfolio", group: "Pages", label: "Portfolio", keywords: `long term value research ${DOCK_VIEWS.value.keywords}`, icon: <Icons.star size={15} />, run: () => openDockView("value") },
+      ...TRADING_GROUPS.flatMap((group) =>
+        group.sections.map((section): PaletteCommand => {
+          const meta = DOCK_VIEWS[section.view];
+          const Icon = Icons[meta.icon] as (props: { size?: number }) => React.ReactElement;
+          const oldTab = DOCK_TABS.find((tab) => tab.views.includes(section.view))?.label ?? "";
+          return { id: `tab-${section.view}`, group: "Pages", label: `Trading › ${meta.label}`, keywords: `${meta.keywords} ${oldTab.toLowerCase()} ${group.label.toLowerCase()}`, icon: <Icon size={15} />, run: () => openDockView(section.view) };
+        }),
+      ),
+    ];
     const panels: PaletteCommand[] = [
       ...PANELS.map((panel): PaletteCommand => {
         const Icon = Icons[panel.icon] as (props: { size?: number }) => React.ReactElement;
@@ -140,12 +143,6 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         ? [
             { id: "next", group: "Actions" as const, label: "Next idea", keywords: "setup step", hint: "]", icon: <Icons.chevronUp size={15} style={{ transform: "rotate(90deg)" }} />, run: () => stepIdea(1) },
             { id: "prev", group: "Actions" as const, label: "Previous idea", keywords: "setup step", hint: "[", icon: <Icons.chevronUp size={15} style={{ transform: "rotate(-90deg)" }} />, run: () => stepIdea(-1) },
-          ]
-        : []),
-      ...(panelOpen
-        ? [
-            { id: "max", group: "Actions" as const, label: maximized ? "Restore panel" : "Maximize panel", keywords: "bottom dock", icon: maximized ? <Icons.minimize size={15} /> : <Icons.maximize size={15} />, run: () => updateScreener({ maximized: !maximized }) },
-            { id: "close", group: "Actions" as const, label: "Close panel", keywords: "bottom dock collapse", icon: <Icons.chevronDown size={15} />, run: () => updateScreener({ open: false, maximized: false }) },
           ]
         : []),
       { id: "brief", group: "Actions", label: "Today's brief", keywords: "morning pre-market", icon: <Icons.calendar size={15} />, run: () => router.push("/brief") },
@@ -196,7 +193,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       })),
     ];
     return [...tabs, ...panels, ...actions, ...chart];
-  }, [ui, router, replaying, ideas, panelOpen, maximized, interval, layout, compare, linkSymbols, syncCrosshair, magnet, ai]);
+  }, [ui, router, replaying, ideas, interval, layout, compare, linkSymbols, syncCrosshair, magnet, ai]);
 
   const shown = useMemo<PaletteCommand[]>(() => {
     const found: PaletteCommand[] = (query.trim() ? symbols : []).map((item) => ({

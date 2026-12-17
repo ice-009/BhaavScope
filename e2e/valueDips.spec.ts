@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { chartCell, chartOverlays, expect, openDockTab, openTerminal, test } from "./fixtures";
+import { chartCell, chartOverlays, expect, openChartPage, openDockTab, openTerminal, test } from "./fixtures";
 
 // The Value panel's Dip finder (issue #113) against the real screen fixture
 // (src/test/fixtures/valueScreen.json: the full market on 2 Dec 2026, trimmed,
@@ -86,6 +86,10 @@ test("Open on chart from a dip card draws its supports; the toggle hides them; a
   await expect(toggle).toHaveAttribute("data-lines", String(turning.dip!.supports.length));
   await page.keyboard.press("Escape");
 
+  // Open on chart went to the Chart page (#191); its chip leads back to Portfolio.
+  await page.getByRole("button", { name: "← Portfolio" }).click();
+  await expect(page.getByTestId("value-dips")).toBeVisible();
+
   // The drawer shows the same dip, and its button knows the supports are on the chart.
   await card.getByRole("button", { name: turning.symbol }).click();
   const drawer = page.getByTestId("value-drawer");
@@ -94,16 +98,17 @@ test("Open on chart from a dip card draws its supports; the toggle hides them; a
   await expect(section.getByRole("table", { name: `${turning.symbol}'s support levels` }).locator("tr")).toHaveCount(turning.dip!.supports.length);
   await expect(drawer.getByRole("button", { name: "On the chart" })).toBeDisabled();
 
-  // Another symbol through symbol search (the dock is open, so the chart's legend is cramped: wait for the symbol only).
+  // Another symbol through symbol search, on the Chart page.
+  await openChartPage(page);
   await page.locator(".tx-symbol-btn").click();
   await page.getByPlaceholder("Symbol or company, e.g. RELIANCE, Nifty Bank").fill("RELIANCE");
   await page.locator(".tx-search-row", { has: page.locator(".tx-search-symbol", { hasText: /^RELIANCE$/ }) }).first().click();
   await expect(chartCell(page).locator(".tx-legend-symbol")).toHaveText("RELIANCE");
   await expect((await chartOverlays(page)).getByTestId("chart-supports")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  // Back to the stock: the supports were forgotten; the drawer can draw them again
-  // (a click on the chart's menu closed the drawer: open it from the card again).
-  await card.getByRole("button", { name: turning.symbol }).click();
+  // Back to the stock: the supports were forgotten; the drawer can draw them again.
+  await openDockTab(page, "Value");
+  if (!(await drawer.isVisible())) await card.getByRole("button", { name: turning.symbol }).click();
   await drawer.getByRole("button", { name: "Open on chart" }).click();
   await expect(chartCell(page).locator(".tx-legend-symbol")).toHaveText(turning.symbol);
   await expect((await chartOverlays(page)).getByTestId("chart-supports")).toHaveAttribute("data-lines", String(turning.dip!.supports.length));

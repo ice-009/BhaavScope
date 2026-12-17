@@ -1,5 +1,6 @@
 import { focusSetup, getFeed } from "@/client/screenerFeed";
 import { getState, updateActiveCell } from "./store";
+import { followArrival } from "./navigation";
 
 // UI actions on screener ideas: they move the active chart, so they live with
 // the terminal's state rather than in the data feed.
@@ -12,7 +13,10 @@ export function stepIdea(direction: 1 | -1): string | null {
   const index = order.indexOf(current);
   const next = index === -1 ? (direction === 1 ? 0 : order.length - 1) : Math.min(order.length - 1, Math.max(0, index + direction));
   const symbol = order[next];
-  if (symbol !== current) openIdea(symbol);
+  if (symbol !== current) {
+    followArrival(symbol);
+    openIdea(symbol);
+  }
   return symbol;
 }
 

@@ -127,8 +127,10 @@ test("a stock's side panel: keyboard, Escape, open on the chart, add to the watc
   await drawer.getByRole("button", { name: "Add to watchlist" }).click();
   await expect(drawer.getByRole("button", { name: "In watchlist" })).toBeDisabled();
   await drawer.getByRole("button", { name: "Open on chart" }).click();
+  // Opening it takes you to the Chart page, which remembers the way back.
+  await expect(page).toHaveURL(/\/$/);
   await expect(chartCell(page).locator(".tx-legend-symbol")).toHaveText(holding);
-  await expect(drawer.getByRole("button", { name: "On the chart" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "← Portfolio" })).toBeVisible();
 });
 
 test("the Value panel while the screen builds, then when it's ready", async ({ page }) => {

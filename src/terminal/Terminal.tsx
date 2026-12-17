@@ -1,62 +1,42 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import type { Tool } from "@/chart/types";
 import { ChartCell } from "./ChartCell";
 import { DrawingToolbar } from "./DrawingToolbar";
 import { IndicatorsDialog } from "./IndicatorsDialog";
 import { LayoutNameDialog, LayoutToast, type LayoutDialogState } from "./LayoutsMenu";
-import { IdeasPanel } from "./IdeasPanel";
 import { IdeaDialogHost } from "./IdeaDialog";
 import { SymbolSearch } from "./SymbolSearch";
 import { CommandPalette, ShortcutsDialog } from "./CommandPalette";
 import { TopBar } from "./TopBar";
 import { HubBanner } from "./HubBanner";
-import { LiveOnly, ReplayBar, TimeMachineBanner } from "./TimeMachine";
-import { PaperPanel } from "./PaperPanel";
+import { ReplayBar, TimeMachineBanner } from "./TimeMachine";
 import { useTimeMachine } from "@/client/timeMachine";
-import { ScreenerPanel } from "./ScreenerPanel";
-import { ComparePanel } from "./ComparePanel";
 import { AlertWatcher } from "./Alerts";
 import { QualityAlertWatcher } from "./QualityAlerts";
 import { BtstAlertWatcher } from "./ScreenerAlerts";
-import { HighLowPanel } from "./HighLowPanel";
-import { BacktestPanel } from "./BacktestPanel";
-import { LabPanel } from "./LabPanel";
-import { PlanPanel } from "./PlanPanel";
-import { FlowPanel } from "./FlowPanel";
-import { ValuePanel } from "./ValuePanel";
 import { usePlanPolling } from "@/client/planFeed";
 import { useHighLowPolling } from "@/client/highLowFeed";
 import { SmcGuide } from "./SmcGuide";
 import { LayoutGuide } from "./LayoutGuide";
 import { Watchlist } from "./Watchlist";
 import { clearChartTrade } from "./chartTradeStore";
-import { LAYOUTS, addToWatchlist, engines, getState, setTool, toggleWatchlist, updateActiveCell, updateCell, updateScreener, useTerminal } from "./store";
+import { LAYOUTS, addToWatchlist, engines, getState, setTool, toggleWatchlist, updateActiveCell, updateCell, useTerminal } from "./store";
 import { TerminalUIContext, type TerminalUI } from "./ui";
 import { useScreenerPolling } from "@/client/screenerFeed";
 import { stepIdea } from "./ideaActions";
-import { BottomDock, DOCK_PANEL_ID, WidgetBar } from "./Dock";
-import type { DockView } from "./shellModel";
+import { WidgetBar } from "./Dock";
+import { pageOf, viewOfPath, type AppPage } from "./shellModel";
+import { markArrival, openOnChartPage, setNavigator, takeChartRequest } from "./navigation";
+import { Icons } from "./icons";
+import "./workspace.css";
 import { Splitter } from "./Splitter";
-import { NARROW_MAX_WIDTH, isPhoneWidth } from "./breakpoints";
+import { NARROW_MAX_WIDTH, PREVIEW_MIN_WIDTH } from "./breakpoints";
 import { api } from "@/client/api";
 import { DEFAULT_SIZES, addPresetList, setSizes, setState, type LayoutId } from "./store";
-
-/**
- * Bottom panels that read today's data (Compare scores today's quotes, Day High/Low is a live
- * scan) or periods up to today (backtests, the Lab): off in the Time Machine, with the reason.
- */
-const PAST_OFF: Partial<Record<DockView, string>> = {
-  ideas: "Your idea notebook (it scores up to today)",
-  compare: "Compare (it scores today's data)",
-  highlow: "The Day High/Low scan (it is live)",
-  backtest: "The backtester (its periods run up to today)",
-  lab: "The Signal Lab (its periods run up to today)",
-};
-
 
 const TOOL_SHORTCUTS: Record<string, Tool> = { KeyT: "trendline", KeyH: "hline", KeyF: "fib", KeyR: "rect" };
 
@@ -65,7 +45,12 @@ interface SearchState {
   mode: "chart" | "watchlist" | "compare";
 }
 
-export function Terminal() {
+/**
+ * The app shell (#191): every page sits under one top bar, and the charts stay mounted in the
+ * same place on every page so they keep their state and live prices: the whole page on the
+ * Chart page, a preview pane beside Trading (`children`) on wide screens, hidden on Portfolio.
+ */
+export function Terminal({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
   const router = useRouter();
 
@@ -80,35 +65,49 @@ export function Terminal() {
       </div>
     );
   }
-  return <Workspace />;
+  return <Workspace>{children}</Workspace>;
 }
 
-function Workspace() {
+function Workspace({ children }: { children?: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const page: AppPage = pageOf(pathname);
+  const onChart = page === "chart";
   const layout = useTerminal((state) => state.layout);
   const activeCell = useTerminal((state) => state.activeCell);
+  const symbol = useTerminal((state) => state.cells[state.activeCell]?.symbol ?? "");
   const watchlistOpen = useTerminal((state) => state.watchlistOpen);
-  const screenerOpen = useTerminal((state) => state.screener.open);
-  const screenerMax = useTerminal((state) => state.screener.maximized);
-  const screenerView = useTerminal((state) => state.screener.view);
   const [search, setSearch] = useState<SearchState | null>(null);
   const [indicatorsOpen, setIndicatorsOpen] = useState(false);
   const [guide, setGuide] = useState<"smc" | null>(null);
   const [layoutDialog, setLayoutDialog] = useState<LayoutDialogState | null>(null);
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
-  const centerRef = useRef<HTMLDivElement>(null);
   useScreenerPolling(useTerminal((state) => state.screener.universe));
   // The Time Machine shows a past day: live-only panels and watchers are off.
   const pastDay = useTimeMachine((state) => state.asOf !== null);
-  useHighLowPolling(screenerOpen && screenerView === "highlow" && !pastDay);
+  useHighLowPolling(viewOfPath(pathname) === "highlow" && !pastDay);
   usePlanPolling();
 
-  // The dock's sub-view tabs control the open panel: give it the id their aria-controls names.
-  // (The panels are direct children of .tx-center, which their CSS relies on, so no wrapper.)
-  useLayoutEffect(() => {
-    const panel = screenerOpen ? centerRef.current?.querySelector(":scope > .tx-scr") : null;
-    if (panel && !panel.id) panel.id = `${DOCK_PANEL_ID}-panel`;
-  });
+  // Helpers outside React (openDockView, openOnChartPage…) move between pages through this.
+  useEffect(() => {
+    setNavigator((href) => router.push(href), page);
+  }, [router, page]);
+
+  // Where a page shows no chart preview (Portfolio, whose Value screens have their own company
+  // drawer; Trading on phones and iPad portrait), picking a stock there opens it on the Chart
+  // page, with the way back.
+  const shownSymbol = useRef(symbol);
+  useEffect(() => {
+    if (symbol === shownSymbol.current) return;
+    shownSymbol.current = symbol;
+    if (takeChartRequest()) return; // openOnChartPage already went there
+    const preview = page === "trading" && window.matchMedia(`(min-width: ${PREVIEW_MIN_WIDTH}px)`).matches;
+    if (!onChart && !preview) {
+      markArrival(page, symbol);
+      router.push("/");
+    }
+  }, [symbol, onChart, page, router]);
 
   // First run after this update: make the full F&O list the default watchlist (once — later changes stick).
   useEffect(() => {
@@ -133,8 +132,6 @@ function Workspace() {
   // Where the sidebar is a drawer over the chart (iPad portrait), start with the chart visible.
   useEffect(() => {
     if (window.innerWidth <= NARROW_MAX_WIDTH && getState().watchlistOpen) toggleWatchlist();
-    // On a phone an open panel covers the chart: start on the chart there too (the dock reopens the panel).
-    if (isPhoneWidth() && getState().screener.open) updateScreener({ open: false, maximized: false });
   }, []);
 
   const cellCount = LAYOUTS.find((entry) => entry.id === layout)?.cells ?? 1;
@@ -167,13 +164,21 @@ function Workspace() {
         setShortcuts(true);
         return;
       }
+      // Step through the screener's trade ideas (the chart, or Trading's preview).
+      if ((event.key === "]" || event.key === "[") && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        stepIdea(event.key === "]" ? 1 : -1);
+        return;
+      }
       const engine = engines.get(getState().activeCell);
-
       if (event.key === "Escape") {
-        // A pending drawing, a tool or a selection goes first; then a trade drawn from a card (#163).
+        // A pending drawing, a tool or a selection goes first; then a trade drawn from a card (#163),
+        // also in Trading's chart preview.
         if (!engine?.cancel()) clearChartTrade();
         return;
       }
+      // The rest act on the chart: only on the Chart page.
+      if (!onChart) return;
       if (event.key === "Delete" || event.key === "Backspace") {
         if (engine?.deleteSelected()) event.preventDefault();
         return;
@@ -181,12 +186,6 @@ function Workspace() {
       if (event.altKey && !event.metaKey && !event.ctrlKey && TOOL_SHORTCUTS[event.code]) {
         event.preventDefault();
         setTool(TOOL_SHORTCUTS[event.code]);
-        return;
-      }
-      // Step through the screener's trade ideas from anywhere.
-      if ((event.key === "]" || event.key === "[") && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        event.preventDefault();
-        stepIdea(event.key === "]" ? 1 : -1);
         return;
       }
       if (event.key === "/" && !event.metaKey && !event.ctrlKey) {
@@ -200,7 +199,7 @@ function Workspace() {
         setSearch({ query: event.key.toUpperCase(), mode: "chart" });
       }
     },
-    [modalOpen],
+    [modalOpen, onChart],
   );
 
   useEffect(() => {
@@ -210,22 +209,27 @@ function Workspace() {
 
   return (
     <TerminalUIContext.Provider value={ui}>
-      <div className="tx-root">
-        <TopBar onLayoutDialog={setLayoutDialog} />
+      <div className="tx-root" data-page={page}>
+        <TopBar page={page} onLayoutDialog={setLayoutDialog} />
         <HubBanner />
         <TimeMachineBanner />
         <ReplayBar />
-        {/* has-panel: on phones the open bottom panel takes the whole body (globals.css, "Phones"). */}
-        <div className={`tx-body ${screenerOpen ? "has-panel" : ""}`}>
-          <DrawingToolbar />
-          <div ref={centerRef} className={`tx-center ${screenerOpen && screenerMax ? "is-max" : ""}`}>
-            <ChartGrid layout={layout} cellCount={cellCount} activeCell={activeCell} />
-            <LayoutGuide />
-            {screenerOpen && <DockPanel view={screenerView} pastDay={pastDay} />}
-            <BottomDock />
+        <div className="tx-body">
+          {/* Trading and Portfolio (empty on the Chart page). */}
+          <div className="tx-pageview" hidden={onChart}>
+            {children}
           </div>
-          {watchlistOpen && <Watchlist />}
-          <WidgetBar />
+          {/* The charts: always mounted here, so they keep their state across pages. */}
+          <div className="tx-chartws" data-testid="chart-workspace">
+            {onChart && <DrawingToolbar />}
+            <div className="tx-center">
+              {!onChart && <PreviewBar symbol={symbol} />}
+              <ChartGrid layout={layout} cellCount={cellCount} activeCell={activeCell} />
+              {onChart && <LayoutGuide />}
+            </div>
+            {onChart && watchlistOpen && <Watchlist />}
+            {onChart && <WidgetBar />}
+          </div>
         </div>
       </div>
 
@@ -253,38 +257,16 @@ function Workspace() {
   );
 }
 
-/**
- * The open dock sub-view (#159). Trade: Today, Positions (your open trades, or the replay's
- * paper trades in the Time Machine), Journal. Flow: Intraday. Scan: Setups (Explore), Compare,
- * Day high/low. Research: Value, Backtest, Lab.
- */
-function DockPanel({ view, pastDay }: { view: DockView; pastDay: boolean }) {
-  const off = pastDay ? PAST_OFF[view] : undefined;
-  if (off) return <LiveOnly what={off} />;
-  switch (view) {
-    case "plan":
-      return <PlanPanel part="today" />;
-    case "positions":
-      return pastDay ? <PaperPanel /> : <PlanPanel part="positions" />;
-    case "ideas":
-      return <IdeasPanel />;
-    case "journal":
-      return <PlanPanel part="journal" />;
-    case "flow":
-      return <FlowPanel />;
-    case "compare":
-      return <ComparePanel />;
-    case "highlow":
-      return <HighLowPanel />;
-    case "value":
-      return <ValuePanel />;
-    case "backtest":
-      return <BacktestPanel />;
-    case "lab":
-      return <LabPanel />;
-    default:
-      return <ScreenerPanel />;
-  }
+/** The chart preview's header beside Trading and Portfolio: the stock, and the way to the full chart. */
+function PreviewBar({ symbol }: { symbol: string }) {
+  return (
+    <div className="tx-preview-bar">
+      <span className="tx-preview-label">Chart</span>
+      <button type="button" className="tx-preview-open" onClick={() => openOnChartPage(symbol)} title={`Open ${symbol} on the Chart page`}>
+        Open {symbol} in Chart <Icons.maximize size={13} />
+      </button>
+    </div>
+  );
 }
 
 const MIN_SHARE = 0.2;
