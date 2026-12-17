@@ -21,3 +21,24 @@
 .tx-ai-evidence { margin: 0 0 var(--sp-2); }
 
 .tx-ai-foot { display: block; margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--border); color: var(--text-subtle); font-size: var(--fs-xs); }
+
+/* The label every AI text carries (#166): "✦ AI · from Tradex data as of … · Not advice". */
+.tx-ai-stamp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.tx-ai-stamp small { color: var(--text-subtle); font-size: var(--fs-xs); }
+.tx-ai-nowrap { white-space: nowrap; }
+
+/* The brief's AI summary (#166): 2–3 lines on top of /brief. */
+.tx-ai-lines { margin: 0 0 var(--sp-2); padding-left: var(--sp-4); list-style: disc; color: var(--text); }
+.tx-ai-lines li::marker { color: var(--accent-text); }
+.tx-ai-lines li + li { margin-top: var(--sp-1); }
+
+/* "Review my journal" (#166): the panel on top of the coach. */
+.tx-ai-review { margin: 0 0 var(--sp-3); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-sm); }
+.tx-ai-review-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.tx-ai-review .tx-empty-state { padding: var(--sp-3) 0; }
+.tx-ai-review-meta { margin: 0 0 var(--sp-2); color: var(--text-subtle); font-size: var(--fs-xs); }
+.tx-ai-refs { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); margin-left: var(--sp-2); vertical-align: middle; }
+.tx-ai-rule { margin: 0 0 var(--sp-2); padding: var(--sp-2) var(--sp-3); border-left: 2px solid var(--accent); border-radius: var(--r-sm); background: var(--surface); }
+.tx-ai-rule b { display: block; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-subtle); }
+.tx-ai-rule p { margin: var(--sp-1) 0; color: var(--text); font-weight: var(--fw-medium); }
+.tx-ai-rule small { color: var(--text-muted); font-size: var(--fs-xs); }

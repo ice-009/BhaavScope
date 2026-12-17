@@ -1,9 +1,11 @@
 import "server-only";
 
-import { briefPushBody, briefTelegramText, briefDate } from "@/core/alerts/brief";
+import { briefPushBody, briefTelegramText, briefDate, type Brief, type BriefAiLines } from "@/core/alerts/brief";
 import { evaluateAlerts, ideaKey, priceRuleKey, moveRuleKey, tradeStopKey, tradeTargetKey, watchedSymbols, type AlertQuote, type FiredAlert, type WatchedIdea, type WatchedTrade } from "@/core/alerts/evaluate";
 import { alertPhase } from "@/core/alerts/schedule";
 import { istParts } from "@/core/market/session";
+import { aiEnabled } from "@/server/ai/client";
+import { briefAiLines } from "@/server/ai/briefSummary";
 import { prisma } from "@/server/db/prisma";
 import { dataEngine } from "@/server/data";
 import { log } from "@/server/log";
@@ -25,7 +27,8 @@ import { buildBrief, calendarSet, watchedIdeas } from "./brief";
 //      trigger stored once (AlertEvent is unique per user and key) → the
 //      browser's toasts and history, the user's Telegram and web push.
 //   3. Brief: once a trading day per user with a delivery channel on, built by
-//      services/brief.ts and sent to Telegram and push; the in-app page builds
+//      services/brief.ts (with the AI summary on top when there's a key, #166)
+//      and sent to Telegram and push; the in-app page builds
 //      it on demand.
 //
 // ALERTS=off stops the job. ALERTS_ANY_TIME=1 (tests only) checks alerts
@@ -167,6 +170,13 @@ function watchedIdeasSafe(today: number): WatchedIdea[] {
 
 // ------------------------------------------------------------------ the morning brief
 
+/** The brief's AI lines for a user (usage is counted per email), or null. */
+async function briefAiFor(userId: string, brief: Brief): Promise<BriefAiLines | null> {
+  if (!aiEnabled()) return null;
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } }).catch(() => null);
+  return user?.email ? briefAiLines(user.email, brief) : null;
+}
+
 const briefKey = (day: number) => `brief:${day}`;
 
 async function sendBriefs(now: number, day: number) {
@@ -183,7 +193,9 @@ async function sendBriefs(now: number, day: number) {
       if ((error as { code?: string }).code === "P2002") continue;
       throw error;
     }
-    const status = await deliverBrief(userId, briefTelegramText(brief), { title, body });
+    // The AI summary (#166): only with a key; null when it's off, capped, failed or slow, and the brief goes out unchanged.
+    const ai = await briefAiFor(userId, brief);
+    const status = await deliverBrief(userId, briefTelegramText(brief, ai), { title, body: ai ? briefPushBody(brief, ai) : body });
     await prisma.alertEvent.updateMany({ where: { userId, key: briefKey(day) }, data: { delivery: JSON.stringify(status) } });
     log.info("Alerts: brief sent", { userId, telegram: status.telegram, push: status.push });
   }
