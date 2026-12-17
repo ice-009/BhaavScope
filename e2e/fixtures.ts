@@ -86,6 +86,7 @@ const DOCK_TAB_OF: Record<string, "Trade" | "Flow" | "Scan" | "Research"> = {
   Today: "Trade",
   Positions: "Trade",
   Intraday: "Flow",
+  Ideas: "Trade",
   Journal: "Trade",
   Setups: "Scan",
   Compare: "Scan",

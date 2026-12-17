@@ -58,7 +58,7 @@ test("four dock tabs (Flow on its own); each tab reopens on its last sub-view; f
   // Trade opens on Today, with its three sub-views as tabs; the open panel is what they control.
   await openDockTab(page, "Today");
   const views = dock.getByRole("tablist", { name: "Trade views" });
-  await expect(views.getByRole("tab")).toHaveText([/^Today/, /^Positions/, /^Journal/]);
+  await expect(views.getByRole("tab")).toHaveText([/^Today/, /^Positions/, /^Ideas/, /^Journal/]);
   await expect(page.locator(`#${await views.getByRole("tab", { selected: true }).getAttribute("aria-controls")}`)).toBeVisible();
 
   // Flow is one view: its tab opens the board with no sub-view row.

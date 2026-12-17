@@ -8,6 +8,8 @@ import { ChartCell } from "./ChartCell";
 import { DrawingToolbar } from "./DrawingToolbar";
 import { IndicatorsDialog } from "./IndicatorsDialog";
 import { LayoutNameDialog, LayoutToast, type LayoutDialogState } from "./LayoutsMenu";
+import { IdeasPanel } from "./IdeasPanel";
+import { IdeaDialogHost } from "./IdeaDialog";
 import { SymbolSearch } from "./SymbolSearch";
 import { CommandPalette, ShortcutsDialog } from "./CommandPalette";
 import { TopBar } from "./TopBar";
@@ -48,6 +50,7 @@ import { DEFAULT_SIZES, addPresetList, setSizes, setState, type LayoutId } from 
  * scan) or periods up to today (backtests, the Lab): off in the Time Machine, with the reason.
  */
 const PAST_OFF: Partial<Record<DockView, string>> = {
+  ideas: "Your idea notebook (it scores up to today)",
   compare: "Compare (it scores today's data)",
   highlow: "The Day High/Low scan (it is live)",
   backtest: "The backtester (its periods run up to today)",
@@ -240,6 +243,7 @@ function Workspace() {
       {guide === "smc" && <SmcGuide onClose={() => setGuide(null)} />}
       {layoutDialog && <LayoutNameDialog dialog={layoutDialog} onClose={() => setLayoutDialog(null)} />}
       <LayoutToast />
+      <IdeaDialogHost />
       {!pastDay && <AlertWatcher />}
       {!pastDay && <BtstAlertWatcher />}
       <QualityAlertWatcher />
@@ -260,6 +264,8 @@ function DockPanel({ view, pastDay }: { view: DockView; pastDay: boolean }) {
       return <PlanPanel part="today" />;
     case "positions":
       return pastDay ? <PaperPanel /> : <PlanPanel part="positions" />;
+    case "ideas":
+      return <IdeasPanel />;
     case "journal":
       return <PlanPanel part="journal" />;
     case "flow":
