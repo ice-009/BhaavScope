@@ -271,7 +271,8 @@ const SHORTCUTS: Array<{ group: string; rows: Array<[string[], string]> }> = [
       [["Alt", "F"], "Fibonacci"],
       [["Alt", "R"], "Rectangle"],
       [["Del"], "Delete the selected drawing"],
-      [["Esc"], "Cancel a drawing"],
+      [["Esc"], "Cancel a drawing, then clear a trade"],
+      [["↑", "↓"], "Move the picked trade level a tick"],
     ],
   },
   {

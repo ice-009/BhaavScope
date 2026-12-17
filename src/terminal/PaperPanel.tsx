@@ -15,6 +15,8 @@ import { Button, EmptyState, Glyph, IconButton, InfoTip, PanelHeader, Stat, Stat
 import { openIdea } from "./ideaActions";
 import { useTerminal } from "./store";
 import { TradeCard, TradeDetail } from "./trade/TradeCard";
+import { paperTrade } from "./chartTradeModel";
+import { showTradeOnChart } from "./chartTradeStore";
 import { exitLabel, paperStatus, rCell, sizeText } from "./trade/tradeModel";
 
 // Trade › Positions in a replay (the Paper tab of issue #32): the paper trades
@@ -172,7 +174,7 @@ function PaperTrade({ trade }: { trade: PaperTradeDto }) {
       }}
       r={r}
       size={sizeText({ instrument: "futures", lots: trade.lots, lotSize: trade.lotSize })}
-      onShowOnChart={() => openIdea(trade.symbol, trade.screenId)}
+      onShowOnChart={() => showTradeOnChart(paperTrade({ ...trade, entryPrice: g.entryPrice }, SCREEN_MAP[trade.screenId]?.name ?? trade.screenId))}
       details={
         <>
           <TradeDetail label="Taken">

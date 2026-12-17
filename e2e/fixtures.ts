@@ -81,11 +81,11 @@ export async function pickInterval(page: Page, label: string) {
   await chartReady(page);
 }
 
-/** Each dock sub-view's tab (#159): Trade, Scan or Research. */
-const DOCK_TAB_OF: Record<string, "Trade" | "Scan" | "Research"> = {
+/** Each dock sub-view's tab (#159): Trade, Flow, Scan or Research. */
+const DOCK_TAB_OF: Record<string, "Trade" | "Flow" | "Scan" | "Research"> = {
   Today: "Trade",
   Positions: "Trade",
-  Intraday: "Trade",
+  Intraday: "Flow",
   Journal: "Trade",
   Setups: "Scan",
   Compare: "Scan",
@@ -102,6 +102,10 @@ export async function openDockTab(page: Page, name: keyof typeof DOCK_TAB_OF) {
   const tab = dock.locator(".tx-dock-tab", { hasText: new RegExp(`^${DOCK_TAB_OF[name]}`) });
   if ((await tab.getAttribute("aria-pressed")) !== "true") await tab.click();
   await expect(tab).toHaveAttribute("aria-pressed", "true");
+  if (name === "Intraday") {
+    await expect(dock.locator(".tx-dock-sub")).toHaveCount(0);
+    return;
+  }
   const view = dock.getByRole("tab", { name: new RegExp(`^${name.replace("/", "\\/")}`) });
   if ((await view.getAttribute("aria-selected")) !== "true") await view.click();
   await expect(view).toHaveAttribute("aria-selected", "true");

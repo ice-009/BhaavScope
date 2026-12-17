@@ -10,11 +10,9 @@ import { BTST_WINDOW } from "@/core/screener/btstAlerts";
 import { SCREEN_MAP } from "@/core/screener/screens";
 import { takeTrade } from "@/client/planFeed";
 import { paperTake, usePaperFeed } from "@/client/paperFeed";
-import { riskReward } from "@/client/screenerFeed";
 import { useTimeMachine } from "@/client/timeMachine";
 import { Button, Field, Glyph, InfoTip, Pill, cx } from "./kit";
 import { openIdea } from "./ideaActions";
-import { drawPlanOnChart } from "./SetupCard";
 import { useTerminal } from "./store";
 import { useVisibleLiveTick } from "./LivePrice";
 import { ReceiptLine } from "./Receipt";
@@ -22,6 +20,8 @@ import { ExplainButton } from "./AiExplain";
 import { planIdeaFacts } from "./aiFacts";
 import { useScreenReceipts } from "./useReceipts";
 import { TradeCard, TradeDetail } from "./trade/TradeCard";
+import { planIdeaTrade } from "./chartTradeModel";
+import { showTradeOnChart } from "./chartTradeStore";
 import { exitLabel, rCell } from "./trade/tradeModel";
 import { clockLabel, clockNow, dateValue, entryMoment, liveLine, rewardRisk, rupees, signedPct, spanLabel } from "./planFormat";
 
@@ -103,8 +103,12 @@ export function IdeaCard({ idea, rank, evidence, trades }: { idea: PlanIdea; ran
       r={rr !== null ? { ...rCell("planned", rr), title: `${rr.toFixed(2)}R to the target` } : { label: "Hold", value: `≤${idea.holdSessions}d`, title: `At most ${idea.holdSessions} sessions` }}
       size={{ value: sizeValue, title: sizeTitle, warn: size.status !== "ok" }}
       action={<TookItButton idea={idea} taking={taking} onClick={() => setTaking(!taking)} />}
-      onShowOnChart={() => drawPlanOnChart({ screen, row: idea.row, rr: riskReward(idea.row) })}
-      showOnChartLabel="Save on chart"
+      onShowOnChart={() =>
+        showTradeOnChart({
+          ...planIdeaTrade(idea, screen.name),
+          flag: { text: signedR(idea.expectedR), tone: idea.expectedR >= 0 ? "pos" : "neg", title: `${span} net R per trade in this market · ${idea.sampleN.toLocaleString("en-IN")} trades` },
+        })
+      }
       explain={<ExplainButton symbol={idea.symbol} kind="plan" asOf={idea.row.live ? undefined : idea.row.date} facts={(context) => planIdeaFacts(idea, context)} />}
       details={
         <>

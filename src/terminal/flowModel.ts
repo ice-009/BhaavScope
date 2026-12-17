@@ -368,17 +368,20 @@ export function spreadLabels(ys: readonly number[], gap: number): number[] {
 }
 
 /**
- * The vertical price ladder (#145): Z, S1 and T1–T3 on one price scale with the
- * last price, highest price at the top. `gap` is the smallest label spacing.
+ * The vertical price ladder (#145): Z, the stop and the targets on one price
+ * scale with the last price, highest price at the top, named as the board
+ * names them (ladderNames: a bull's S1 stop and R1–R3; a bear's R1 stop and
+ * S1–S3). `gap` is the smallest label spacing.
  */
 export function ladderLayout(ladder: FlowLadder, last: number | null, gap = 0.1): { marks: LadderMark[]; lastY: number | null } {
   const loss = Math.abs(ladder.z - ladder.s1) + ladder.z * ladder.costPct;
+  const names = ladderNames(ladder.side);
   const raw = [
-    { key: "z", name: "Z", detail: "Entry", price: ladder.z, kind: "entry" as const, rr: null },
-    { key: "s1", name: "S1", detail: "Stop", price: ladder.s1, kind: "stop" as const, rr: null },
+    { key: "z", name: names.zone, detail: "Zone", price: ladder.z, kind: "entry" as const, rr: null },
+    { key: "s1", name: names.stop, detail: "Stop", price: ladder.s1, kind: "stop" as const, rr: null },
     ...ladder.targets.map((t, i) => ({
       key: "t" + (i + 1),
-      name: "T" + (i + 1),
+      name: names.targets[i] ?? `T${i + 1}`,
       detail: t.label,
       price: t.price,
       kind: "target" as const,
@@ -430,3 +433,55 @@ export function forwardVerdict(overall: EvidenceSegment): { label: string; tone:
 }
 
 export const GATE_TONE: Record<FlowGateVerdict["verdict"], Tone> = { pass: "pos", fail: "neg", inconclusive: "warn" };
+
+/**
+ * The ladder's names as the board shows them (Flow UX), mirrored by side: a
+ * bullish setup's stop is S1 with R1, R2 ahead; a bearish setup's stop is R1
+ * with S1, S2 ahead. Display only: the core keeps `s1` (the stop) and `targets`.
+ */
+export function ladderNames(side: "bull" | "bear"): { zone: string; stop: string; targets: [string, string, string] } {
+  return side === "bull" ? { zone: "Z", stop: "S1", targets: ["R1", "R2", "R3"] } : { zone: "Z", stop: "R1", targets: ["S1", "S2", "S3"] };
+}
+
+/** The popup's RANK line: "p99.8 · #1/130" (the percentile on its side and the place among that side's one-sided stocks). */
+export function rankText(strength: Pick<FlowRow["strength"], "percentile" | "rank" | "of">): string {
+  if (strength.rank === null) return "–";
+  const p = strength.percentile === null ? "" : `p${Number(strength.percentile.toFixed(1))} · `;
+  return `${p}#${strength.rank}${strength.of ? `/${strength.of}` : ""}`;
+}
+
+/** Short words for why a row isn't a top setup, for the popup's RULE line. */
+const NOT_PICKED: Record<FlowReason["code"], string> = {
+  before_start: "before 09:30",
+  gate: "research gate",
+  stale: "stale quotes",
+  session_ended: "entry window closed",
+  thin_history: "thin history",
+  event: "event risk",
+  news_gap: "news gap",
+  no_zone: "no zone",
+  low_rr: "low R:R",
+  sector_cap: "sector cap",
+  outside_top: "outside top 3",
+};
+
+/** The popup's RULE line: "PICK · BULLISH #1", or "NOT PICKED · sector cap" (the first reason; the rest in the title). */
+export function ruleText(row: Pick<FlowRow, "side" | "status">): { text: string; title: string; pick: boolean } {
+  if (row.status.kind === "pick") return { text: `PICK · ${SIDE_LABEL[row.side].toUpperCase()} #${row.status.rank}`, title: `Picked at ${istTime(row.status.pickedAt)} IST`, pick: true };
+  const [first] = row.status.reasons;
+  return { text: `NOT PICKED · ${first ? NOT_PICKED[first.code] ?? first.text : "–"}`, title: row.status.reasons.map((reason) => reason.text).join(" · "), pick: false };
+}
+
+/**
+ * Levels price met on the way, behind the zone (a bull's below Z, a bear's
+ * above), nearest first, at most `max`: the chart's amber dotted lines.
+ */
+export function passedLevels(setup: Pick<IntradaySetup, "liquidity" | "ladder">, max = 3): IntradaySetup["liquidity"] {
+  const ladder = setup.ladder;
+  if (!ladder) return [];
+  const bull = ladder.side === "bull";
+  return setup.liquidity
+    .filter((level) => (bull ? level.price < ladder.z && level.price !== ladder.s1 : level.price > ladder.z && level.price !== ladder.s1))
+    .sort((a, b) => Math.abs(a.price - ladder.z) - Math.abs(b.price - ladder.z))
+    .slice(0, max);
+}

@@ -3,7 +3,7 @@ import type { ApiUsageResponse } from "@/contracts/api";
 import type { Tone } from "./kit";
 
 // Pure helpers for the terminal's shell (#146): the top bar's Live / Replay pill
-// and hub dot, the ⌘K command palette's matching, the dock's three tabs and
+// and hub dot, the ⌘K command palette's matching, the dock's tabs and
 // their sub-views (#159), and the side rail's panels, with the migrations of
 // stored choices from the older layouts.
 // Kept apart from the components so they can be tested without a browser.
@@ -109,11 +109,11 @@ export function filterCommands<T extends Command>(commands: readonly T[], query:
 }
 
 /**
- * The dock's three tabs (#159): Trade (what to do today), Scan (finding ideas)
+ * The dock's tabs (#159): Trade, Flow (intraday), Scan (finding ideas)
  * and Research (testing). Each holds sub-views; `screener.view` in the store is
  * the open sub-view, and the tab follows from it.
  */
-export type DockTab = "trade" | "scan" | "research";
+export type DockTab = "trade" | "flow" | "scan" | "research";
 
 /**
  * A dock sub-view. The ids are the old tab names where a sub-view is an old tab
@@ -124,7 +124,8 @@ export type DockView = "plan" | "positions" | "flow" | "journal" | "screener" | 
 
 /** The tabs and their sub-views, in order. */
 export const DOCK_TABS: ReadonlyArray<{ id: DockTab; label: string; views: readonly DockView[] }> = [
-  { id: "trade", label: "Trade", views: ["plan", "positions", "flow", "journal"] },
+  { id: "trade", label: "Trade", views: ["plan", "positions", "journal"] },
+  { id: "flow", label: "Flow", views: ["flow"] },
   { id: "scan", label: "Scan", views: ["screener", "compare", "highlow"] },
   { id: "research", label: "Research", views: ["value", "backtest", "lab"] },
 ];
@@ -135,7 +136,7 @@ export function tabOf(view: DockView): DockTab {
 }
 
 /** Each tab's first sub-view: where it opens before you pick one. */
-export const DEFAULT_VIEWS: Readonly<Record<DockTab, DockView>> = { trade: "plan", scan: "screener", research: "value" };
+export const DEFAULT_VIEWS: Readonly<Record<DockTab, DockView>> = { trade: "plan", flow: "flow", scan: "screener", research: "value" };
 
 const VIEWS = new Set<string>(DOCK_TABS.flatMap((tab) => tab.views));
 

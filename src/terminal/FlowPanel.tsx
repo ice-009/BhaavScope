@@ -6,17 +6,21 @@ import { useAsOfKey } from "@/client/timeMachine";
 import { useFlowRequest } from "@/client/useFlowRequest";
 import type { FlowBoard, FlowInstrument, FlowRow } from "@/core/flow/types";
 import { DAY_MS, istParts } from "@/core/market/session";
-import { Button, Callout, EmptyState, Glyph, IconButton, InfoTip, PanelHeader, Pill, Select, SplitBar, Stat, StatRow, TabPanel, Tabs, type Tone } from "./kit";
-import { dayText, freshnessOf, istTime, lastSessionDay, nextOpenText, num, PHASES, sessionPosition, times } from "./flowModel";
-import { FlowRankings, FlowMarketView } from "./FlowRankings";
+import type { FlowRanks } from "@/core/flow/rankMoves";
+import { Button, Callout, EmptyState, Glyph, IconButton, InfoTip, PanelHeader, Pill, Segmented, Select, TabPanel, Tabs, type Tone } from "./kit";
+import { DEFAULT_FLOW_FILTERS, dayText, filterRows, freshnessOf, istTime, lastSessionDay, nextOpenText, PHASES, sessionPosition, type FlowFilters } from "./flowModel";
+import { FlowRankings } from "./FlowRankings";
+import { setFlowInstrument, usePrefs } from "./uiPrefs";
 import { FlowSetup } from "./FlowSetup";
 import { FlowEvidence } from "./FlowEvidence";
 import "./flow.css";
 
-// The Flow tab (#130), rebuilt on the UI kit (#145) as its reference adopter:
-// a PanelHeader with the views as Tabs, the instrument and Replay on the right;
-// a status strip of pills and small graphics instead of sentences; every
-// no-board state as an EmptyState; the replay transport as one toolbar.
+// The Flow tab (#130, on the UI kit since #145; laid out after
+// order-block.com's board since the Flow UX rebuild): a PanelHeader with two
+// views (the Board and the Evidence), Cash / Futures and Replay on the right;
+// a slim status strip (session, time, freshness, Unproven); then the board
+// screen (FlowRankings.tsx). Every no-board state is an EmptyState; the replay
+// transport is one toolbar.
 
 const today = () => new Date(istParts().day).toISOString().slice(0, 10);
 /** Replay reaches back a year: recorded days exactly, earlier ones rebuilt from 5-minute bars. */
@@ -24,7 +28,7 @@ const oldestReplayDay = () => new Date(istParts().day - 365 * DAY_MS).toISOStrin
 /** Playback speeds: a recorded day steps a minute, a rebuilt day 5 minutes, at this multiple of real time. */
 const SPEEDS = [10, 60, 300] as const;
 type Speed = (typeof SPEEDS)[number];
-const VIEWS = ["Rankings", "Market", "Evidence"] as const;
+const VIEWS = ["Board", "Evidence"] as const;
 type View = (typeof VIEWS)[number];
 const TABS_ID = "flow-views";
 
@@ -34,12 +38,14 @@ export function FlowPanel() {
 }
 
 function FlowSession({ historicalDay }: { historicalDay: string }) {
-  const [instrument, setInstrument] = useState<FlowInstrument>("cash");
+  const instrument = usePrefs((prefs) => prefs.flowInstrument);
   const [replayDay, setReplayDay] = useState(historicalDay);
   const [at, setAt] = useState<number | null>(null);
   const [play, setPlay] = useState(false);
   const [speed, setSpeed] = useState<Speed>(10);
-  const [page, setPage] = useState<View>("Rankings");
+  const [page, setPage] = useState<View>("Board");
+  // Kept here so a trip to Evidence and back doesn't reset them.
+  const [filters, setFilters] = useState<FlowFilters>(DEFAULT_FLOW_FILTERS);
   const [selected, setSelected] = useState<{ row: FlowRow; board: FlowBoard } | null>(null);
   const [retry, setRetry] = useState(0);
   const request = useCallback(
@@ -51,6 +57,7 @@ function FlowSession({ historicalDay }: { historicalDay: string }) {
   );
   const { data, error } = useFlowRequest<Awaited<ReturnType<typeof api.flowBoard>> | Awaited<ReturnType<typeof api.flowReplay>>>(request, replayDay ? 0 : 60000);
   const board = data?.status === "ready" || data?.status === "closed" ? data.board : null;
+  const previous: FlowRanks | null = data && (data.status === "ready" || data.status === "closed") ? (data.previous ?? null) : null;
   const minutes = data?.status === "ready" && "minutes" in data ? data.minutes : [];
   const replay = data?.status === "ready" && "source" in data ? data : null;
   const index = board ? minutes.indexOf(board.asOf) : -1;
@@ -69,15 +76,26 @@ function FlowSession({ historicalDay }: { historicalDay: string }) {
   }
   const refresh = () => setRetry((n) => n + 1);
   const rowCount = board ? board.bull.length + board.bear.length : null;
+  // The popup follows the latest board (a new one each minute live, or as a replay steps);
+  // a stock that has left the boards keeps the last board it was on.
+  const shown = board ? [...filterRows(board.bull, filters), ...filterRows(board.bear, filters)] : [];
+  const live = selected && board ? (board[selected.row.side].find((row) => row.symbol === selected.row.symbol) ?? null) : null;
+  const popup = selected ? (live && board ? { row: live, board } : selected) : null;
+  const place = popup ? shown.findIndex((row) => row.symbol === popup.row.symbol && row.side === popup.row.side) : -1;
+  const step = (delta: 1 | -1) => {
+    if (!board || !shown.length) return;
+    const next = shown[(Math.max(place, delta === 1 ? -1 : 0) + delta + shown.length) % shown.length];
+    setSelected({ row: next, board });
+  };
 
   return (
     <section className="tx-scr tx-flow" aria-label="Intraday Flow">
       <PanelHeader
         title="Flow"
-        tabs={<Tabs id={TABS_ID} label="Flow views" items={VIEWS.map((value) => ({ value, label: value, count: value === "Rankings" ? rowCount : null }))} value={page} onChange={setPage} />}
+        tabs={<Tabs id={TABS_ID} label="Flow views" items={VIEWS.map((value) => ({ value, label: value, count: value === "Board" ? rowCount : null }))} value={page} onChange={setPage} />}
         actions={
           <>
-            <Select
+            <Segmented
               label="Instrument"
               size="sm"
               options={[
@@ -86,7 +104,7 @@ function FlowSession({ historicalDay }: { historicalDay: string }) {
               ]}
               value={instrument}
               onChange={(value: FlowInstrument) => {
-                setInstrument(value);
+                setFlowInstrument(value);
                 setSelected(null);
               }}
             />
@@ -184,19 +202,18 @@ function FlowSession({ historicalDay }: { historicalDay: string }) {
           )
         ) : board ? (
           <div className="flow-body tx-stack">
-            <FlowStrip board={board} live={!replayDay} closed={data?.status === "closed"} source={replay?.source ?? null} />
+            <FlowStrip board={board} live={!replayDay} closed={data?.status === "closed"} nextOpen={data?.status === "closed" ? data.nextOpen : null} source={replay?.source ?? null} />
             {replay?.source === "rebuilt" && <Callout kind="info">{replay.note ?? "Rebuilt from 5-minute bars."}</Callout>}
-            {page === "Rankings" ? (
-              <FlowRankings
-                board={board}
-                onSelect={(row) => {
-                  setSelected({ row, board });
-                  setPlay(false);
-                }}
-              />
-            ) : (
-              <FlowMarketView board={board} />
-            )}
+            <FlowRankings
+              board={board}
+              previous={previous}
+              filters={filters}
+              onFilters={setFilters}
+              onSelect={(row) => {
+                setSelected({ row, board });
+                setPlay(false);
+              }}
+            />
           </div>
         ) : error || data?.status === "error" ? (
           <EmptyState kind="error" title="Couldn’t load the board" onRetry={refresh}>
@@ -236,7 +253,16 @@ function FlowSession({ historicalDay }: { historicalDay: string }) {
           </EmptyState>
         )}
       </TabPanel>
-      {selected && <FlowSetup row={selected.row} board={selected.board} historical={!!replayDay} onClose={() => setSelected(null)} />}
+      {popup && (
+        <FlowSetup
+          row={popup.row}
+          board={popup.board}
+          historical={!!replayDay}
+          onClose={() => setSelected(null)}
+          onStep={shown.length > 1 ? step : undefined}
+          position={place >= 0 ? { index: place, total: shown.length } : undefined}
+        />
+      )}
     </section>
   );
 }
@@ -244,24 +270,11 @@ function FlowSession({ historicalDay }: { historicalDay: string }) {
 const PHASE_TONE: Record<FlowBoard["market"]["phase"], Tone> = { pre: "neutral", opening_range: "warn", prime: "pos", midday: "info", last_hour: "warn", closed: "neutral" };
 const FRESH_TONE = { live: "pos", gaps: "warn", stale: "neg" } as const;
 
-/** The board's clock, market and mode at a glance: pills, numbers and two small graphics. */
-function FlowStrip({ board, live, closed, source }: { board: FlowBoard; live: boolean; closed: boolean; source: "recorded" | "rebuilt" | null }) {
+/** The board's clock and mode at a glance: session, time, freshness and the research verdict. The market itself is the picture below. */
+function FlowStrip({ board, live, closed, nextOpen, source }: { board: FlowBoard; live: boolean; closed: boolean; nextOpen: number | null; source: "recorded" | "rebuilt" | null }) {
   const fresh = freshnessOf(board);
   const phase = PHASES[board.market.phase];
   const position = sessionPosition(board.asOf);
-  const { breadth } = board.market;
-  const index = (name: string, value: FlowBoard["market"]["nifty"]) => {
-    const tone: Tone = value?.side === "bull" ? "pos" : value?.side === "bear" ? "neg" : "neutral";
-    return (
-      <Stat
-        size="sm"
-        label={name}
-        tone={tone}
-        title={value?.side ? `${name}: ${value.side === "bull" ? "bullish" : "bearish"} one-sided move, ${times(value.strength)} its usual` : `${name}: no one-sided move`}
-        value={value?.side ? `${value.side === "bull" ? "▲" : "▼"} ${times(value.strength)}` : "–"}
-      />
-    );
-  };
   return (
     <div className="flow-strip">
       <div className="flow-clock">
@@ -282,18 +295,12 @@ function FlowStrip({ board, live, closed, source }: { board: FlowBoard; live: bo
             {fresh.label}
           </Pill>
         ) : (
-          <span className="flow-source">{source === "rebuilt" ? "Rebuilt from 5-minute bars" : live ? "Archived quotes" : "Recorded board"}</span>
+          <span className="flow-source">{source === "rebuilt" ? "Rebuilt from 5-minute bars" : live ? `Last session's board · next ${nextOpenText(nextOpen)}` : "Recorded board"}</span>
         )}
         <span className="flow-session" role="img" aria-label={`Session ${Math.round(position * 100)}% through`} title="09:15 – 15:30 IST">
           <span style={{ width: `${position * 100}%` }} />
         </span>
       </div>
-      <StatRow className="flow-market-stats">
-        {index("NIFTY", board.market.nifty)}
-        {index("BANKNIFTY", board.market.bank)}
-        <Stat size="sm" label="VIX" value={num(board.market.vix, 1)} />
-        <Stat size="sm" label="Breadth" value={<SplitBar up={breadth.up} down={breadth.down} label={`Advancing ${breadth.up} · Declining ${breadth.down}`} />} />
-      </StatRow>
       {board.mode === "watch" && (
         <span className="flow-mode">
           <Pill tone="warn">Unproven</Pill>
