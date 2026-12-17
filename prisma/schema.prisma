@@ -59,6 +59,7 @@ model User {
   alertSettings        AlertSettings?
   pushSubscriptions    PushSubscription[]
   aiUsage              AiUsage[]
+  ideas                Idea[]
 }
 
 model VerificationToken {
@@ -347,4 +348,32 @@ model AiUsage {
 
   @@id([userId, day])
   @@index([day])
+}
+
+// A market idea to track (not a trade): a stock, which way you think it goes and why,
+// with optional levels. Tradex scores it from later daily bars (src/core/ideas).
+model Idea {
+  id        String    @id @default(cuid())
+  userId    String
+  symbol    String
+  // "up", "down" or "watch"
+  side      String
+  thesis    String
+  // A short tag to group ideas by ("breakout", "earnings"…); "" for none.
+  tag       String    @default("")
+  // The price when the idea was saved (the reference for the scorecard).
+  refPrice  Float
+  entry     Float?
+  stop      Float?
+  target    Float?
+  // "chart", "palette" or "manual": where it was saved from.
+  source    String    @default("manual")
+  // null while tracked; set when archived (kept, scored, out of the open list).
+  archivedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

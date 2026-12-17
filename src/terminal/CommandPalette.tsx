@@ -15,6 +15,8 @@ import { DRAWING_LABELS } from "@/chart/drawings";
 import type { DrawingType } from "@/chart/types";
 import { INDICATOR_LIST } from "@/core/indicators/indicators";
 import { stepIdea } from "./ideaActions";
+import { chartedIdea } from "./ideaPrefill";
+import { openIdeaDialog } from "@/client/ideas";
 import { Glyph, cx } from "./kit";
 import { openReplayPicker } from "./ReplayPill";
 import { DOCK_TABS, filterCommands, type Command } from "./shellModel";
@@ -126,6 +128,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       { id: "symbol", group: "Actions", label: "Change symbol", keywords: "search ticker stock", hint: "A–Z", icon: <Icons.search size={15} />, run: () => ui.openSearch() },
       { id: "add", group: "Actions", label: "Add to watchlist", keywords: "symbol list", icon: <Icons.plus size={15} />, run: () => ui.openSearch({ mode: "watchlist" }) },
       { id: "alert", group: "Actions", label: "New alert", keywords: "price level notify", icon: <Icons.bell size={15} />, run: () => showPanel("alerts") },
+      ...(replaying ? [] : [{ id: "idea", group: "Actions" as const, label: "Save an idea", keywords: "notebook thesis track watch", icon: <Icons.star size={15} />, run: () => openIdeaDialog(chartedIdea("palette")) }]),
       { id: "indicators", group: "Actions", label: "Indicators", keywords: "ema rsi study", hint: "/", icon: <Icons.indicators size={15} />, run: () => ui.openIndicators() },
       replaying
         ? { id: "live", group: "Actions", label: "Back to live", keywords: "time machine replay", icon: <Glyph.live size={15} />, run: () => setAsOf(null) }
