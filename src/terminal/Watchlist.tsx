@@ -35,7 +35,7 @@ import { useTerminalUI } from "./ui";
 import { SetupCard } from "./SetupCard";
 import { useScreenerFeed } from "@/client/screenerFeed";
 import { SymbolJumpChip } from "./JumpChip";
-import { SymbolDetails } from "./SymbolDetails";
+import { QuoteHeadline, SymbolDetails } from "./SymbolDetails";
 import { useResultsSoon } from "./Dock";
 import { useArrival } from "./navigation";
 
@@ -341,6 +341,13 @@ export function Watchlist() {
           <EmptyState title="Your list is empty" action={<Button onClick={() => ui.openSearch({ mode: "watchlist" })}>Add symbol</Button>} />
         )}
       </div>
+      {/* As on TradingView: the charted stock's price and day under the list. */}
+      {quotes[activeSymbol] && (
+        <div className="tx-wl-details" aria-label={`${activeSymbol} details`} role="region">
+          <QuoteHeadline symbol={activeSymbol} quote={quotes[activeSymbol]} />
+          <SymbolDetails symbol={activeSymbol} quote={quotes[activeSymbol]} />
+        </div>
+      )}
         </>
       ) : panel === "alerts" ? (
         <AlertsPanel />

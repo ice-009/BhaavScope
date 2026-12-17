@@ -13,6 +13,23 @@ import "./shell.css";
 /** Where the last price sits in the day's range, 0–100, or null without a range. */
 const rangeShare = (quote: Quote) => (quote.high > quote.low ? Math.min(100, Math.max(0, ((quote.ltp - quote.low) / (quote.high - quote.low)) * 100)) : null);
 
+/** The stock's last price, large, with the day's change (the watchlist's details, as on TradingView). */
+export function QuoteHeadline({ symbol, quote }: { symbol: string; quote: Quote }) {
+  const tone = toneOf(quote.ch);
+  return (
+    <div className="tx-quote-headline">
+      <span className="tx-quote-symbol">{symbol}</span>
+      <div className="tx-quote-price">
+        <strong>{formatPrice(quote.ltp)}</strong>
+        <span className="tx-quote-ccy">INR</span>
+        <span className={cx("tx-tone", `tone-${tone}`)}>{signed(quote.ch, 2)}</span>
+        <span className={cx("tx-tone", `tone-${tone}`)}>{`${quote.chp >= 0 ? "+" : ""}${quote.chp.toFixed(2)}%`}</span>
+      </div>
+      {quote.delayed && <span className="tx-quote-note">Last stored price</span>}
+    </div>
+  );
+}
+
 /** The day card (the panel's header shows the price): name and type, the day's range and its numbers. */
 export function SymbolDetails({ symbol, quote }: { symbol: string; quote?: Quote }) {
   const [info, setInfo] = useState<SymbolInfo | null>(null);

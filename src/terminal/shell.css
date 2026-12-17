@@ -202,3 +202,14 @@
 @media (prefers-reduced-motion: reduce) {
   .tx-replaypill.tone-pos .tx-replaypill-dot, .tx-replaypop { animation: none; }
 }
+
+/* ---------- Watchlist: the charted stock under the list (as on TradingView) ---------- */
+.tx-wl-details { flex: 0 1 auto; max-height: 48%; overflow-y: auto; border-top: 4px solid var(--bg-2); }
+.tx-wl-details .tx-symcard { border-top: 0; padding-top: 0; }
+.tx-quote-headline { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3) var(--sp-3) var(--sp-2); }
+.tx-quote-symbol { color: var(--text); font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.tx-quote-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); font-variant-numeric: tabular-nums; }
+.tx-quote-price strong { color: var(--text); font-size: var(--fs-3xl); font-weight: var(--fw-semibold); }
+.tx-quote-ccy { color: var(--text-subtle); font-size: var(--fs-xs); }
+.tx-quote-price .tx-tone { font-size: var(--fs-lg); }
+.tx-quote-note { color: var(--text-subtle); font-size: var(--fs-xs); }
