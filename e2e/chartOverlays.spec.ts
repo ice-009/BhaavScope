@@ -1,4 +1,4 @@
-import { chartCell, chartOverlays, chartReady, expect, openTerminal, test } from "./fixtures";
+import { chartCell, chartOverlays, chartReady, expect, openTerminal, pickInterval, test } from "./fixtures";
 
 // The chart's Overlays menu (#160): a clean chart by default (the nearest S/R zones,
 // one moving average, volume; no chart patterns), one menu in the legend that turns
@@ -68,4 +68,39 @@ test("the Overlays menu works from the keyboard", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(button).toBeFocused();
+});
+
+test("Flow zones: off on a daily chart; on an intraday chart, the stock's order blocks from today's Flow board", async ({ page }) => {
+  const block = (id: string, side: "bull" | "bear", state: "fresh" | "tested" | "broken") => ({
+    id, side, top: 101, bottom: 100, candleTime: Date.UTC(2026, 10, 14, 4, 0), formedAt: Date.UTC(2026, 10, 14, 4, 10),
+    broke: { kind: "swing_high", price: 102 }, displacement: "body", legVolumeRatio: null, state, testedAt: null, brokenAt: null,
+  });
+  const fresh = block("a", "bull", "fresh");
+  const setup = { symbol: "X", asOf: 0, atr: 1, vwap: null, openingRange: null, blocks: [fresh, block("b", "bear", "tested"), block("c", "bull", "broken")], active: fresh, liquidity: [], sweeps: [], ladder: null };
+  const asked: string[] = [];
+  await page.route("**/api/flow/setup?*", (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ json: { status: "ready", symbol: "X", bars: [], setup } });
+  });
+  await openTerminal(page);
+  await pickInterval(page, "D");
+  let menu = await chartOverlays(page);
+  const zones = () => menu.getByTestId("flow-zones-toggle");
+  // Daily chart: 5-minute order blocks don't apply.
+  await expect(zones()).toHaveAttribute("aria-disabled", "true");
+  await expect(zones()).toHaveAttribute("aria-checked", "false");
+  await page.keyboard.press("Escape");
+
+  await pickInterval(page, "5m");
+  menu = await chartOverlays(page);
+  await expect(zones()).not.toHaveAttribute("aria-disabled", "true");
+  expect(asked).toHaveLength(0); // nothing is fetched while the switch is off
+  await zones().click();
+  // The broken block is left out.
+  await expect(zones()).toHaveAttribute("aria-checked", "true");
+  await expect(zones()).toHaveAttribute("data-zones", "2");
+  expect(asked[0]).toMatch(/symbol=[A-Z]+/);
+  expect(asked[0]).not.toMatch(/[?&]at=/);
+  await zones().click();
+  await expect(zones()).toHaveAttribute("data-zones", "0");
 });

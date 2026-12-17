@@ -152,7 +152,7 @@ const withAsOf = (params: Record<string, string>): Record<string, string> => {
 export const api = {
   flowBoard: (instrument: string, signal: AbortSignal) => getJson<FlowBoardResponse>("/api/flow/board", { instrument }, signal),
   flowReplay: (day: string, at: number, instrument: string, signal: AbortSignal) => getJson<FlowReplayResponse>("/api/flow/replay", { day, at, instrument }, signal),
-  flowSetup: (symbol: string, at: number, instrument: string, signal: AbortSignal) => getJson<FlowSetupResponse>("/api/flow/setup", { symbol, at, instrument }, signal),
+  flowSetup: (symbol: string, at: number | undefined, instrument: string, signal: AbortSignal) => getJson<FlowSetupResponse>("/api/flow/setup", { symbol, at, instrument }, signal),
   flowPicks: (from: string, to: string, instrument: string, signal: AbortSignal) => getJson<FlowPicksResponse>("/api/flow/picks", { from, to, instrument }, signal),
   /** Candles for a chart; `older` asks daily-based intervals for the bars from `from` up to (not including) `to`, epoch ms. */
   chart: (symbol: string, interval: string, range: string, signal?: AbortSignal, older?: { from: number; to: number }) =>

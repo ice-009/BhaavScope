@@ -131,6 +131,24 @@ export interface SupportLineOverlay {
   nearest: boolean;
 }
 
+/**
+ * A Flow order block drawn over the price pane (the Overlays menu's "Flow zones"):
+ * a box from its candle to the right edge. Not a drawing: can't be edited, never saved.
+ * Built by src/terminal/flowZones.ts from the stock's Flow setup.
+ */
+export interface FlowZoneOverlay {
+  id: string;
+  side: "bull" | "bear";
+  top: number;
+  bottom: number;
+  /** Start of the order-block candle (the box starts at the bar holding it). */
+  time: number;
+  /** "Bull OB", "Bear OB · tested"… */
+  label: string;
+  /** The setup's active block (the one its ladder is built on): drawn stronger. */
+  active: boolean;
+}
+
 /** A level of a trade drawn on the chart (#163). */
 export type TradeLevel = "entry" | "stop" | "target";
 
