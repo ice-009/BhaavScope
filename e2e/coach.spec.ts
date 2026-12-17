@@ -121,4 +121,6 @@ test("the coach explains an empty journal, then reviews closed trades (#42)", as
   await coach.getByRole("button", { name: "Show trades" }).click();
   await expect(coach.locator(`[data-trade="${big.id}"]`)).toContainText("Took 3 lots; the plan sized 1");
   await expect(coach.locator(`[data-trade="${early.id}"]`)).toContainText("Bought at 1:00 PM");
+  // Without an Anthropic key there is no "Review my journal" (#166).
+  await expect(coach.getByRole("button", { name: /with AI$/ })).toHaveCount(0);
 });

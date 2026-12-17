@@ -3,10 +3,10 @@
 import "./supports.css";
 import "./chart.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChartEngine } from "@/chart/engine";
+import { ChartEngine, type ChartTradeBox } from "@/chart/engine";
 import { INDICATORS, indicatorTitle } from "@/core/indicators/indicators";
 import { formatCompact, formatCrosshairTime, formatPrice, formatValue } from "@/core/format";
-import type { LegendState } from "@/chart/types";
+import type { CompareOverlay, LegendState, TradeLevel } from "@/chart/types";
 import type { Bar, IndicatorConfig } from "@/core/types";
 import {
   EMPTY_DRAWINGS,
@@ -43,6 +43,9 @@ import { coneChart } from "./coneOverlay";
 import { ResultsMoveCard } from "./ResultsMoveCard";
 import { ChartOverlays } from "./ChartOverlays";
 import { AUTO_PATTERNS_ID, chartIndicators, isMovingAverage, type OverlayItem } from "./overlayModel";
+import { ChartTradeBar } from "./ChartTradeBar";
+import { tradeDrawing } from "./chartTradeModel";
+import { clearChartTrade, setChartTradeLevels, useChartTrade } from "./chartTradeStore";
 
 interface Selection {
   id: string;
@@ -100,6 +103,11 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
   const [lastBarTime, setLastBarTime] = useState<number | null>(null);
   const hoveredRef = useRef(false);
   const syncRef = useRef(syncCrosshair);
+  // Trade on chart (#163): the trade from a TradeCard, when it is this chart's stock.
+  const chartTrade = useChartTrade();
+  const ownTrade = chartTrade && chartTrade.symbol === cell.symbol ? chartTrade : null;
+  const [tradeBox, setTradeBox] = useState<ChartTradeBox | null>(null);
+  const [tradeLevel, setTradeLevel] = useState<TradeLevel | null>(null);
   /** Loads older bars when the chart is scrolled to its left edge (set by the history effect). */
   const needOlderRef = useRef<(() => void) | null>(null);
   /** Replay (#32): every bar read, up to `through` (after the day shown); the engine gets only those revealed. */
@@ -165,6 +173,9 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
       },
       onNeedOlder: () => needOlderRef.current?.(),
       onLastBar: setLastBarTime,
+      onChartTradeChange: (levels) => setChartTradeLevels(levels),
+      onTradeLevelSelect: setTradeLevel,
+      onChartTradeBox: setTradeBox,
     });
     engine.setTheme(withFontFamily(CHART_THEMES[readTheme()], uiFontFamily()));
     engineRef.current = engine;
@@ -211,6 +222,28 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
   useEffect(() => engineRef.current?.setMagnet(magnet), [magnet]);
   useEffect(() => engineRef.current?.setDrawingsVisible(!hideDrawings), [hideDrawings]);
 
+  // Compare overlay (#164): another symbol's bars at this interval, drawn as a % line. Off unless picked.
+  const compareSymbol = cell.compare && cell.compare !== cell.symbol ? cell.compare : null;
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (!compareSymbol) {
+      engine.setCompare(null);
+      return;
+    }
+    const controller = new AbortController();
+    fetchHistory(compareSymbol, cell.interval, controller.signal)
+      .then((result) => {
+        // The line is drawn only at this chart's bars, so in a replay it never shows a bar not yet revealed here.
+        const overlay: CompareOverlay = { symbol: compareSymbol, color: COMPARE_COLOR, bars: result.bars };
+        engine.setCompare(overlay);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) engine.setCompare(null);
+      });
+    return () => controller.abort();
+  }, [compareSymbol, cell.interval, asOfKey]);
+
   // Armed price alerts for this symbol (kept on the server, issue #35), drawn as dashed lines.
   const alertRules = useAlerts((state) => state.rules);
   const alertLines = useMemo(
@@ -218,6 +251,7 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
     [alertRules, cell.symbol],
   );
   useEffect(() => engineRef.current?.setAlertLines(alertLines), [alertLines]);
+  useEffect(() => engineRef.current?.setChartTrade(ownTrade), [ownTrade]);
 
   // Tell the engine where the legend sits so canvas labels stay out from under it.
   const legendRef = useRef<HTMLDivElement>(null);
@@ -271,7 +305,8 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
-    if (!hit || !showPlans) {
+    // A trade drawn from a card replaces the screener's plan levels while it's up.
+    if (!hit || !showPlans || ownTrade) {
       engine.setTradePlan(null);
       return;
     }
@@ -284,7 +319,7 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
       label: `${GROUP_LABEL[hit.screen.group]} · ${hit.screen.name}`,
       buyStop: plan.entry > close * 1.0005,
     });
-  }, [hit, showPlans]);
+  }, [hit, showPlans, ownTrade]);
 
   // A dip's support levels (opened from the Value panel's Dip finder), until another symbol is opened here.
   const supports = useChartSupports();
@@ -320,6 +355,12 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
       const engine = engineRef.current;
       if (!engine || !hoveredRef.current || event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTypingTarget(event.target) || document.querySelector(".tx-modal")) return;
+      // A picked trade level (#163): ↑/↓ move it a tick (Shift: ten).
+      if ((event.key === "ArrowUp" || event.key === "ArrowDown") && engine.getTradeLevel()) {
+        event.preventDefault();
+        engine.nudgeTradeLevel((event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1));
+        return;
+      }
       const step = Math.max(1, Math.round(engine.visibleBarCount() * (event.shiftKey ? 0.5 : 0.1)));
       const zoom = event.shiftKey ? 1.5 : 1.15;
       switch (event.key) {
@@ -604,6 +645,27 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
         />
       )}
 
+      {active && ownTrade && tradeBox && (
+        <ChartTradeBar
+          trade={ownTrade}
+          box={tradeBox}
+          picked={tradeLevel}
+          onPick={(level) => engineRef.current?.selectTradeLevel(level)}
+          onNudge={(level, steps) => {
+            engineRef.current?.selectTradeLevel(level);
+            engineRef.current?.nudgeTradeLevel(steps);
+          }}
+          lastClose={() => engineRef.current?.getLastBar()?.close ?? null}
+          onSaveDrawing={() => {
+            const last = engineRef.current?.getLastBar();
+            if (!last) return;
+            const id = `d-trade-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+            commitDrawings(cell.symbol, [...drawings, tradeDrawing(ownTrade, last.time, INTERVAL_META[cell.interval].ms, id)]);
+            clearChartTrade();
+          }}
+        />
+      )}
+
       <div ref={legendRef} className="tx-legend" style={{ maxWidth: legend ? Math.max(120, legend.plotWidth - 16) : undefined }}>
         <div className="tx-legend-head">
           <button type="button" className="tx-legend-symbol" onClick={() => ui.openSearch()}>
@@ -635,6 +697,7 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
           )}
         </div>
         {mainRows.map(renderRow)}
+        {compareSymbol && <CompareRow symbol={compareSymbol} own={cell.symbol} legend={legend} onRemove={() => updateCell(index, { compare: null })} />}
         {conesOn && cone.status === "ready" && (
           <div className="tx-legend-row tx-em-legend" data-testid="cone-legend" data-cones={cone.labels.length} title={[`Options-implied 1σ move to each expiry from the ${cone.optionDate} option summary (2σ dashed): S × IV × √(calendar days / 365).`, ...cone.notes].join("\n")}>
             <span className="tx-legend-name">Expected move</span>
@@ -699,6 +762,34 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
           onApply={(patch) => updateIndicator(index, editingConfig.id, patch)}
         />
       )}
+    </div>
+  );
+}
+
+/** The compare symbol's colour on the dark canvas (pink: no default drawing or indicator uses it; the light theme darkens it). */
+const COMPARE_COLOR = "#ec4899";
+
+const signedPct = (value: number | null) => (value === null ? "—" : `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`);
+
+/** The compare overlay's legend row: both returns since the first bar in view, and a remove button. */
+function CompareRow({ symbol, own, legend, onRemove }: { symbol: string; own: string; legend: LegendState | null; onRemove: () => void }) {
+  const compare = legend?.compare?.symbol === symbol ? legend.compare : null;
+  return (
+    <div className="tx-legend-row" tabIndex={0} data-testid="compare-legend" title={`${symbol} rebased to this chart at the first bar in view: the gap between the lines is the difference in % return`}>
+      <span className="tx-legend-name">vs {symbol}</span>
+      <span className="tx-legend-value" style={{ color: compare?.color ?? COMPARE_COLOR }}>
+        {signedPct(compare?.pct ?? null)}
+      </span>
+      {compare && compare.mainPct !== null && (
+        <span className="tx-legend-value tx-legend-dim">
+          {own} {signedPct(compare.mainPct)}
+        </span>
+      )}
+      <span className="tx-legend-actions">
+        <button type="button" onClick={onRemove} title="Remove compare" aria-label={`Remove compare ${symbol}`}>
+          <Icons.x size={14} />
+        </button>
+      </span>
     </div>
   );
 }

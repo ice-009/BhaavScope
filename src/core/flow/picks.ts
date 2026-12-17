@@ -57,6 +57,13 @@ export function gapMoves(quote: Pick<FlowQuote, "open" | "prevClose">, avgMove: 
   return Math.abs(quote.open - quote.prevClose) / quote.prevClose / avgMove;
 }
 
+/** Event risk for the market picture: a blocking event today, or an opening gap the size of news. */
+export function hasEventRisk(quote: Pick<FlowQuote, "open" | "prevClose">, reference: Pick<FlowReference, "events" | "avgMove">, params: FlowParams = FLOW_DEFAULTS): boolean {
+  if (reference.events.some((event) => BLOCKING_EVENTS.includes(event.kind) || event.kind === "news_gap")) return true;
+  const gap = gapMoves(quote, reference.avgMove);
+  return gap !== null && gap > params.newsGapMoves;
+}
+
 /** The row's own checks (1–6), in order; empty = eligible for a pick. `minute` = IST minutes after midnight. */
 export function rowReasons(candidate: PickCandidate, minute: number, params: FlowParams = FLOW_DEFAULTS): FlowReason[] {
   const { quote, reference, setup } = candidate;

@@ -30,6 +30,8 @@ export interface CellState {
   scaleMode: ScaleMode;
   showVolume: boolean;
   indicators: IndicatorConfig[];
+  /** Compare overlay (#164): another symbol drawn as a % line on this chart; off (null) by default. */
+  compare?: string | null;
 }
 
 /** A user-saved snapshot of the chart grid (layout + all 4 cells). Drawings are per symbol and not part of it. */
@@ -51,8 +53,8 @@ export interface ScreenerPrefs {
   /** Panel fills the center column (charts hidden), like a maximized bottom panel. */
   maximized: boolean;
   /**
-   * The open sub-view of the bottom dock (#159): Trade › Today (plan), Positions, Intraday (flow),
-   * Journal; Scan › Setups (screener), Compare, Day high/low; Research › Value, Backtest, Lab.
+   * The open sub-view of the bottom dock (#159): Trade › Today (plan), Positions, Journal;
+   * Flow (intraday); Scan › Setups (screener), Compare, Day high/low; Research › Value, Backtest, Lab.
    */
   view: DockView;
   /** The last sub-view opened in each dock tab: a tab reopens where you left it. */

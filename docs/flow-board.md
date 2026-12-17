@@ -97,6 +97,46 @@ Pre-registered in `docs/research/flow-gate.md` BEFORE results are computed. Pass
 ≥ 0.10R; positive in both halves of the year and for longs and shorts separately; deflated
 Sharpe ≥ 0.95 over all variants tried; still positive at 0.15% costs.
 
+## The board screen and the popup (Flow UX, Dec 2026)
+
+Laid out after order-block.com's board, built with Tradex's own kit and tokens (their name,
+images, wording and data are not used; the strength rule above is the one they publish). One
+screen, read top to bottom:
+
+- **Market picture** (`FlowPicture.tsx`, pure geometry in `src/core/flow/picture.ts`): every F&O
+  stock as a dot at its move for the day on one scale; one-sided bulls stacked above the line,
+  bears below, the rest on it. Above it the one-sided counts, the day's shape (one-sided up,
+  two-way, one-sided down: one side with twice the other and a tenth of the stocks), the leading
+  and lagging sector; below it breadth (up · down) and NIFTY, BANKNIFTY, VIX. Contenders (on a
+  board) are bright, top setups ringed, event risk amber (a blocking event or a news-sized gap,
+  `hasEventRisk`); a contender's dot opens its setup. Before 09:30 a pill says the opening range is
+  still forming.
+- **Top setups** (`FlowTopSetups.tsx`): the board's current top three per side as cards,
+  "PICK · BULLISH #1", the zone, the stop and the R:R to the second level, always with
+  **Unproven** while the gate hasn't passed.
+- **Bullish · Bearish · Sectors** (`FlowBoardList.tsx`, `FlowSectors.tsx`): 20 compact rows a side
+  (place, stock and sector, day path, move, strength on one scale, places moved since the board a
+  minute before, a ring for a top setup, amber for event risk; a brief glow on entering the top
+  ten; ↑/↓ between rows), and each sector's mean move with a cell per stock. Why a row isn't a top
+  setup is its tooltip. The filters (views, sector, minimum R:R, event risk, context tags, saved
+  views) sit behind one **Filter** button; the Market X-ray and today's logged setups behind
+  closed disclosures.
+- **The popup** (`FlowSetup.tsx`): the stock, its price, move and path, ‹ › and ←/→ to the next
+  stock on the boards; RANK (`p99.8 · #1/130`) and RULE (`PICK · BULLISH #1`, or `NOT PICKED ·
+  sector cap`); OB, Z, the stop and two targets, R:R to the second level (net of costs), VWAP and
+  the size at Plan risk, two to a line; the 5-minute chart (the active block boxed with its zone
+  to the right edge, earlier blocks faint, labelled levels, up to three levels met on the way in
+  amber dots, VWAP dashed) beside the price ladder; the four-point alignment (stock strong on its
+  side, sector, breadth, price on the right side of VWAP; `src/core/flow/alignment.ts`) with every
+  check behind a disclosure; alert at Z, the five-minute chart, ✦ Explain. Levels are named by
+  side as on order-block: a bull's stop is S1 with R1, R2 ahead; a bear's stop is R1 with S1, S2
+  (`ladderNames`, display only: the engine keeps `s1` and `targets`). It follows the latest board.
+
+The responses carry `previous` (the board a minute before, five on a rebuilt day, as ranks:
+`src/core/flow/rankMoves.ts`) for the rank moves, and a closed board's `nextOpen` comes from NSE's
+calendar (`src/core/flow/nextOpen.ts`). `FlowDot` gained `movePct`, `side`, `event` and
+`contender` (optional: boards stored before them fall back to the signed strength).
+
 ## Work split (one PR each, into `feat/flow-board`)
 
 | Issue | Owns |
@@ -145,10 +185,10 @@ each quarter on new months only (`npm run flow:retest`; see "Quarterly re-test" 
 [research/flow-gate.md](research/flow-gate.md)).
 Futures ladders use underlying cash prices and stay in watch mode pending contract-price validation.
 The research gate for engine v1 is **inconclusive** (9 Dec 2026, [report](research/flow-gate-report.md)): only 11 sessions have every F&O stock's 5-minute bars, and on the 245 sessions with the available universe the picks lost 0.30R per trade after costs and did no better than a random entry. The board stays in watch mode.
-The setup sheet logs a setup in the real trade journal (`Trade` with source "flow", long or short,
-cash shares or futures lots, out by 3:15 PM, one entry per setup) and sets a price alert at Z.
-Notes kept only in the browser before this are shown and carried into the journal entry. The
-Paper ledger takes daily Plan ideas only, so Flow setups aren't paper-traded there.
+The setup popup sets a price alert at Z; it doesn't record trades (since the Flow UX rebuild,
+Dec 2026: Tradex is for tracking and ideas, not trading). Flow trades logged before then stay in
+the journal (`Trade` with source "flow") and are tracked there as before. A note kept only in the
+browser before #131 is shown in the popup, read-only, with Remove.
 Alerts (`src/core/flow/alerts.ts`, pure; delivered by `services/flowAlerts.ts`): first board,
 new pick, at zone, sweep reclaimed, invalidated (block broken or event risk), the 15:15 exit window
 (open picks to close, unfilled entries to cancel) and the 15:35 recap (each pick's scored result and

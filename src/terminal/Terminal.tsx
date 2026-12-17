@@ -31,7 +31,8 @@ import { useHighLowPolling } from "@/client/highLowFeed";
 import { SmcGuide } from "./SmcGuide";
 import { LayoutGuide } from "./LayoutGuide";
 import { Watchlist } from "./Watchlist";
-import { LAYOUTS, addToWatchlist, engines, getState, setTool, toggleWatchlist, updateActiveCell, updateScreener, useTerminal } from "./store";
+import { clearChartTrade } from "./chartTradeStore";
+import { LAYOUTS, addToWatchlist, engines, getState, setTool, toggleWatchlist, updateActiveCell, updateCell, updateScreener, useTerminal } from "./store";
 import { TerminalUIContext, type TerminalUI } from "./ui";
 import { useScreenerPolling } from "@/client/screenerFeed";
 import { stepIdea } from "./ideaActions";
@@ -58,7 +59,7 @@ const TOOL_SHORTCUTS: Record<string, Tool> = { KeyT: "trendline", KeyH: "hline",
 
 interface SearchState {
   query: string;
-  mode: "chart" | "watchlist";
+  mode: "chart" | "watchlist" | "compare";
 }
 
 export function Terminal() {
@@ -166,7 +167,8 @@ function Workspace() {
       const engine = engines.get(getState().activeCell);
 
       if (event.key === "Escape") {
-        engine?.cancel();
+        // A pending drawing, a tool or a selection goes first; then a trade drawn from a card (#163).
+        if (!engine?.cancel()) clearChartTrade();
         return;
       }
       if (event.key === "Delete" || event.key === "Backspace") {
@@ -227,8 +229,10 @@ function Workspace() {
       {search && (
         <SymbolSearch
           initialQuery={search.query}
-          title={search.mode === "watchlist" ? "Add to watchlist" : "Symbol search"}
-          onSelect={(symbol) => (search.mode === "watchlist" ? addToWatchlist(symbol) : updateActiveCell({ symbol }))}
+          title={search.mode === "watchlist" ? "Add to watchlist" : search.mode === "compare" ? "Compare with symbol" : "Symbol search"}
+          onSelect={(symbol) =>
+            search.mode === "watchlist" ? addToWatchlist(symbol) : search.mode === "compare" ? updateCell(getState().activeCell, { compare: symbol }) : updateActiveCell({ symbol })
+          }
           onClose={() => setSearch(null)}
         />
       )}
@@ -247,7 +251,7 @@ function Workspace() {
 
 /**
  * The open dock sub-view (#159). Trade: Today, Positions (your open trades, or the replay's
- * paper trades in the Time Machine), Intraday (Flow), Journal. Scan: Setups (Explore), Compare,
+ * paper trades in the Time Machine), Journal. Flow: Intraday. Scan: Setups (Explore), Compare,
  * Day high/low. Research: Value, Backtest, Lab.
  */
 function DockPanel({ view, pastDay }: { view: DockView; pastDay: boolean }) {

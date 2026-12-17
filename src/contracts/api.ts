@@ -8,6 +8,7 @@
 import type { ScenarioPaths } from "@/core/risk/stress";
 import type { ValueCompany, ValueScreen } from "@/core/value/types";
 import type { FlowBoard, FlowGateVerdict, FlowInstrument, FlowPickRecord, FlowStats, IntradaySetup } from "@/core/flow/types";
+import type { FlowRanks } from "@/core/flow/rankMoves";
 import type { CostModel, CostPresetId } from "@/core/backtest/costs";
 import type { BacktestResult, EntryMode } from "@/core/backtest/portfolio";
 import type { ChartInterval, ChartRange } from "@/core/market/intervals";
@@ -1321,10 +1322,13 @@ export interface BriefResponse {
 // ── Flow board (docs/flow-board.md) ─────────────────────────────────────────
 
 /** GET /api/flow/board[?instrument] — the live board, rebuilt by the server each minute. */
+/** The board a minute before (five on a rebuilt day), as ranks: the board screen's rank-change markers. Null when there's none. */
+export type FlowPreviousRanks = FlowRanks | null;
+
 export type FlowBoardResponse =
-  | { status: "ready"; board: FlowBoard }
-  /** Outside the session: the last board of the most recent trading day (null if none stored). */
-  | { status: "closed"; board: FlowBoard | null; nextOpen: number | null }
+  | { status: "ready"; board: FlowBoard; previous?: FlowPreviousRanks }
+  /** Outside the session: the last board of the most recent trading day (null if none stored), and when the next session opens (epoch ms, null if unknown). */
+  | { status: "closed"; board: FlowBoard | null; nextOpen: number | null; previous?: FlowPreviousRanks }
   /** The hub has no universe quotes yet (older hub, no broker, or the poller hasn't run). */
   | { status: "unavailable"; reason: string }
   | { status: "error"; error: string };
@@ -1348,7 +1352,7 @@ export type FlowPicksResponse =
  * rebuild could not know. `minutes` are the day's board times either way.
  */
 export type FlowReplayResponse =
-  | { status: "ready"; board: FlowBoard; minutes: number[]; source: "recorded" | "rebuilt"; note?: string }
+  | { status: "ready"; board: FlowBoard; minutes: number[]; source: "recorded" | "rebuilt"; note?: string; previous?: FlowPreviousRanks }
   | { status: "unavailable"; reason: string }
   | { status: "error"; error: string };
 
@@ -1501,3 +1505,63 @@ export type AiChatEvent =
   | { type: "off" }
   | { type: "capped"; usedToday: number; cap: number }
   | { type: "error"; error: string };
+
+// ── The brief's AI summary and the journal review (#166) ────────────────────
+
+/** GET /api/ai/brief: 2–3 lines on top of today's brief, from the brief's own numbers; cached for the day. */
+export type AiBriefResponse =
+  | {
+      status: "ok";
+      lines: string[];
+      /** When the brief it summarises was built (shown as "from Tradex data as of …"). */
+      asOf: number;
+      generatedAt: number;
+      cached: boolean;
+      /** Numbers in the lines found nowhere in the brief or the research verdicts. */
+      unverified: string[];
+    }
+  | { status: "off" }
+  | { status: "capped"; usedToday: number; cap: number }
+  | { status: "error"; error: string };
+
+/** The closed trades a journal review reads: by exit date. */
+export type AiReviewRange = "30d" | "90d" | "all";
+
+/** POST /api/ai/review. */
+export interface AiReviewRequest {
+  range: AiReviewRange;
+}
+
+/** One strength or pattern, with the trades it is about (as "TCS 3 Dec"). */
+export interface AiReviewPoint {
+  text: string;
+  trades: string[];
+}
+
+/** Claude's review of the journal, in the shape structured outputs enforce. */
+export interface AiJournalReview {
+  /** At most three. */
+  strengths: AiReviewPoint[];
+  /** At most three patterns or mistakes, each naming its trades. */
+  patterns: AiReviewPoint[];
+  /** One concrete rule to try next week, and why (from the data). */
+  rule: { text: string; why: string };
+}
+
+export type AiReviewResponse =
+  | {
+      status: "ok";
+      review: AiJournalReview;
+      range: AiReviewRange;
+      /** Closed trades reviewed. */
+      trades: number;
+      asOf: number;
+      generatedAt: number;
+      cached: boolean;
+      unverified: string[];
+    }
+  /** Fewer closed trades in the range than the coach's minimum: no call was made. */
+  | { status: "few"; range: AiReviewRange; trades: number; needed: number }
+  | { status: "off" }
+  | { status: "capped"; usedToday: number; cap: number }
+  | { status: "error"; error: string };

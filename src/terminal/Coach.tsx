@@ -8,6 +8,7 @@ import { signedR } from "@/core/plan/evidence";
 import { SCREEN_MAP } from "@/core/screener/screens";
 import { api } from "@/client/api";
 import { Button, DataTable, EmptyState, InfoTip, Pill, ProgressRing, Section, toneOf } from "./kit";
+import { ReviewButton, ReviewPanel } from "./AiReview";
 
 // The trade coach (#42) in the Plan tab's journal column: findings with their
 // samples, the plan's rules and how often you broke them, and per closed trade
@@ -16,6 +17,8 @@ import { Button, DataTable, EmptyState, InfoTip, Pill, ProgressRing, Section, to
 // src/core/plan/coach.ts; this file only shows them. Live only: the journal
 // column shows a note instead in the Time Machine. On the UI kit (#147): the
 // explanation is behind the section's ⓘ, an empty journal is one quiet line.
+// With an Anthropic key, "✦ Review my journal" opens Claude's review of the
+// closed trades on top (#166, AiReview.tsx).
 
 const day = (time: number) => new Date(time).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 const plain = (value: number) => `${value.toFixed(2)}R`;
@@ -32,6 +35,7 @@ export function Coach({ trades }: { trades: TradesResponse | null }) {
   const [answer, setAnswer] = useState<CoachResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   // Re-read whenever the journal reloads (a trade taken, edited or closed); the server keeps the report 10 minutes otherwise.
   useEffect(() => {
     if (!trades) return;
@@ -62,12 +66,16 @@ export function Coach({ trades }: { trades: TradesResponse | null }) {
       info={reviewed ? <CoachNote report={reviewed} /> : ABOUT}
       actions={
         reviewed ? (
-          <Button size="sm" variant="ghost" pressed={open} onClick={() => setOpen(!open)}>
-            {open ? "Hide trades" : "Show trades"}
-          </Button>
+          <>
+            <ReviewButton open={aiOpen} onToggle={() => setAiOpen(!aiOpen)} />
+            <Button size="sm" variant="ghost" pressed={open} onClick={() => setOpen(!open)}>
+              {open ? "Hide trades" : "Show trades"}
+            </Button>
+          </>
         ) : undefined
       }
     >
+      {reviewed && aiOpen && <ReviewPanel />}
       {!answer ? (
         error ? (
           <EmptyState inline kind="error" title="Couldn't read your journal">

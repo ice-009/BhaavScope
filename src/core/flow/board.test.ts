@@ -30,6 +30,11 @@ describe("Flow board",()=>{
     expect(next.picksToday).toEqual(picked.picksToday);
     expect(buildFlowBoard({...base,gate,asOf:asOf+120000}).picksToday).toEqual([]);
   });
+  it("gives every dot its day move, side, event risk and whether it's on a board",()=>{
+    const board=buildFlowBoard({...base,quotes:[quote,{...quote,symbol:"B",low:97}],references:{A:reference,B:{...reference,symbol:"B",events:[{kind:"results_today",note:"results today"}]}}});
+    expect(board.dots.find(d=>d.symbol==="A")).toMatchObject({movePct:.05,side:"bull",event:false,contender:true});
+    expect(board.dots.find(d=>d.symbol==="B")).toMatchObject({side:null,event:true,contender:false});
+  });
   it("ranks within side, zeroes two-sided moves and skips absent daily baselines",()=>{
     const s=flowStrength(quote,.02);
     expect(rankStrengths([s,s,{...s,side:"bear"},{...s,side:null,strength:0}]).map(r=>[r.percentile,r.rank])).toEqual([[75,1],[75,1],[100,1],[null,null]]);

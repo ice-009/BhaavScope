@@ -34,6 +34,8 @@ export type DrawingType =
   | "rect"
   | "brush"
   | "text"
+  | "callout"
+  | "avwap"
   | "fib"
   | "long"
   | "short"
@@ -54,8 +56,8 @@ export interface Drawing {
   extend?: LineExtend; // trend lines / arrows / channels
   locked?: boolean; // selectable but not movable
   hidden?: boolean;
-  text?: string; // text drawings
-  fontSize?: number; // text drawings, px
+  text?: string; // text and callout drawings
+  fontSize?: number; // text and callout drawings, px
 }
 
 export type Tool = "cursor" | DrawingType;
@@ -74,6 +76,16 @@ export interface LegendState {
   plotWidth: number;
   values: Record<string, Array<{ label: string; color: string; value: number | null }>>;
   scrolledAway: boolean;
+  /** Compare overlay (#164): both symbols' % change from the first bar in view to the legend's bar. */
+  compare?: { symbol: string; color: string; pct: number | null; mainPct: number | null } | null;
+}
+
+/** Another symbol drawn over the price pane as a % line (issue #164): not a drawing, never saved with drawings. */
+export interface CompareOverlay {
+  symbol: string;
+  /** Picked for the dark canvas; the light theme paints a darker step (seriesColor). */
+  color: string;
+  bars: Bar[];
 }
 
 /** A screener setup drawn over the price pane: not a drawing, can't be edited, never saved. */
@@ -117,4 +129,25 @@ export interface SupportLineOverlay {
   label: string;
   /** The nearest support: drawn solid and bolder. */
   nearest: boolean;
+}
+
+/** A level of a trade drawn on the chart (#163). */
+export type TradeLevel = "entry" | "stop" | "target";
+
+/**
+ * A trade drawn on the chart from a TradeCard (#163): entry, stop and target as
+ * labelled lines and an R:R box right of the last bar, with an optional
+ * order-block zone (Flow setups). Not a drawing: never saved with the
+ * drawings; the levels in `editable` can be dragged (or nudged with the keys).
+ */
+export interface ChartTradeOverlay {
+  side: "long" | "short";
+  entry: number;
+  stop: number;
+  target: number | null;
+  /** "Plan · Strong close", "Position", "Flow"… shown on the entry line. */
+  label: string;
+  editable: readonly TradeLevel[];
+  /** A Flow setup's order block: shaded from its candle to the right edge. */
+  zone?: { top: number; bottom: number; time: number } | null;
 }
