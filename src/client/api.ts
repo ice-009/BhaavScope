@@ -12,8 +12,11 @@ import type {
   IdeaUpdateRequest,
   FlowBoardResponse, FlowReplayResponse, FlowSetupResponse, FlowPicksResponse,
   AiChatRequest,
+  AiBriefResponse,
   AiExplainRequest,
   AiExplainResponse,
+  AiReviewRequest,
+  AiReviewResponse,
   AiStatusResponse,
   AlertBatchRequest,
   AlertCreateRequest,
@@ -298,6 +301,10 @@ export const api = {
 
   /** "Explain this trade": Claude on the trade's own numbers; answered with a status, never thrown for AI errors. */
   aiExplain: (request: AiExplainRequest, signal?: AbortSignal) => postStatusJson<AiExplainResponse>("/api/ai/explain", request, signal),
+  /** The brief's AI summary (#166); answered with a status, never thrown for AI errors. */
+  aiBrief: (signal?: AbortSignal) => getStatusJson<AiBriefResponse>("/api/ai/brief", {}, signal),
+  /** "Review my journal" (#166) over a range of closed trades; answered with a status. */
+  aiReview: (request: AiReviewRequest, signal?: AbortSignal) => postStatusJson<AiReviewResponse>("/api/ai/review", request, signal),
 
   /** Ask anything (#165): the answer streams back as Server-Sent Events; read it with src/client/aiChat.ts. Throws ApiError for a rejected request. */
   aiChat: async (request: AiChatRequest, signal?: AbortSignal): Promise<ReadableStream<Uint8Array>> => {

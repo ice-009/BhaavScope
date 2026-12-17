@@ -532,21 +532,7 @@ export function coachReport(trades: readonly CoachTrade[], bars: Readonly<Record
     }
   });
 
-  // Findings.
-  const vsPlan = closed.filter((review) => review.r !== null && review.vsPlanR !== null);
-  const winners = vsPlan.filter((review) => review.r! > 0).map((review) => review.vsPlanR!);
-  const losers = vsPlan.filter((review) => review.r! <= 0).map((review) => review.vsPlanR!);
-  const giveBack = closed.flatMap((review) => (review.excursion ? [review.excursion.mfe.low - review.excursion.captured] : []));
-  const rated = closed.filter((review) => review.r !== null);
-  const broke = rated.filter((review) => review.breaks.length).map((review) => review.r!);
-  const clean = rated.filter((review) => !review.breaks.length && !review.unchecked.length).map((review) => review.r!);
-
-  const findings: Finding[] = [
-    finding("winners-vs-plan", winners, MIN_SAMPLE, (mean) => (mean < 0 ? `You exit winners ${r2(mean)} short of the plan's own exit on average` : `Your winners made ${r2(mean)} more than the plan's own exit would have, on average`), "winners"),
-    finding("losers-vs-plan", losers, MIN_SAMPLE, (mean) => (mean < 0 ? `On losing trades you lose ${r2(mean)} more than the plan's exit would have, on average` : `On losing trades you lose ${r2(mean)} less than the plan's exit would have (you cut them sooner), on average`), "losers"),
-    finding("give-back", giveBack, MIN_SAMPLE, (mean) => `You give back at least ${r2(mean)} from the best price of the trade before you exit, on average`),
-    breakFinding(broke, clean),
-  ];
+  const findings = coachFindings(closed);
 
   return {
     asOf: now,
@@ -563,6 +549,24 @@ export function coachReport(trades: readonly CoachTrade[], bars: Readonly<Record
     planPending: closed.filter((review) => review.planExitWhy === PLAN_STILL_HOLDING).length,
     minSample: MIN_SAMPLE,
   };
+}
+
+/** The findings over a set of closed trades' reviews (the report's, or a date range of them: the AI journal review, #166). */
+export function coachFindings(closed: readonly TradeReview[]): Finding[] {
+  const vsPlan = closed.filter((review) => review.r !== null && review.vsPlanR !== null);
+  const winners = vsPlan.filter((review) => review.r! > 0).map((review) => review.vsPlanR!);
+  const losers = vsPlan.filter((review) => review.r! <= 0).map((review) => review.vsPlanR!);
+  const giveBack = closed.flatMap((review) => (review.excursion ? [review.excursion.mfe.low - review.excursion.captured] : []));
+  const rated = closed.filter((review) => review.r !== null);
+  const broke = rated.filter((review) => review.breaks.length).map((review) => review.r!);
+  const clean = rated.filter((review) => !review.breaks.length && !review.unchecked.length).map((review) => review.r!);
+
+  return [
+    finding("winners-vs-plan", winners, MIN_SAMPLE, (mean) => (mean < 0 ? `You exit winners ${r2(mean)} short of the plan's own exit on average` : `Your winners made ${r2(mean)} more than the plan's own exit would have, on average`), "winners"),
+    finding("losers-vs-plan", losers, MIN_SAMPLE, (mean) => (mean < 0 ? `On losing trades you lose ${r2(mean)} more than the plan's exit would have, on average` : `On losing trades you lose ${r2(mean)} less than the plan's exit would have (you cut them sooner), on average`), "losers"),
+    finding("give-back", giveBack, MIN_SAMPLE, (mean) => `You give back at least ${r2(mean)} from the best price of the trade before you exit, on average`),
+    breakFinding(broke, clean),
+  ];
 }
 
 function breakFinding(broke: number[], clean: number[]): Finding {

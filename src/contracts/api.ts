@@ -1506,6 +1506,66 @@ export type AiChatEvent =
   | { type: "capped"; usedToday: number; cap: number }
   | { type: "error"; error: string };
 
+// ── The brief's AI summary and the journal review (#166) ────────────────────
+
+/** GET /api/ai/brief: 2–3 lines on top of today's brief, from the brief's own numbers; cached for the day. */
+export type AiBriefResponse =
+  | {
+      status: "ok";
+      lines: string[];
+      /** When the brief it summarises was built (shown as "from Tradex data as of …"). */
+      asOf: number;
+      generatedAt: number;
+      cached: boolean;
+      /** Numbers in the lines found nowhere in the brief or the research verdicts. */
+      unverified: string[];
+    }
+  | { status: "off" }
+  | { status: "capped"; usedToday: number; cap: number }
+  | { status: "error"; error: string };
+
+/** The closed trades a journal review reads: by exit date. */
+export type AiReviewRange = "30d" | "90d" | "all";
+
+/** POST /api/ai/review. */
+export interface AiReviewRequest {
+  range: AiReviewRange;
+}
+
+/** One strength or pattern, with the trades it is about (as "TCS 3 Dec"). */
+export interface AiReviewPoint {
+  text: string;
+  trades: string[];
+}
+
+/** Claude's review of the journal, in the shape structured outputs enforce. */
+export interface AiJournalReview {
+  /** At most three. */
+  strengths: AiReviewPoint[];
+  /** At most three patterns or mistakes, each naming its trades. */
+  patterns: AiReviewPoint[];
+  /** One concrete rule to try next week, and why (from the data). */
+  rule: { text: string; why: string };
+}
+
+export type AiReviewResponse =
+  | {
+      status: "ok";
+      review: AiJournalReview;
+      range: AiReviewRange;
+      /** Closed trades reviewed. */
+      trades: number;
+      asOf: number;
+      generatedAt: number;
+      cached: boolean;
+      unverified: string[];
+    }
+  /** Fewer closed trades in the range than the coach's minimum: no call was made. */
+  | { status: "few"; range: AiReviewRange; trades: number; needed: number }
+  | { status: "off" }
+  | { status: "capped"; usedToday: number; cap: number }
+  | { status: "error"; error: string };
+
 // ── Idea notebook ─────────────────────────────────────────────────────────────
 
 /** One idea with its scorecard (src/core/ideas/score.ts); `score` is null when bars couldn't be read. */
