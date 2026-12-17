@@ -131,6 +131,10 @@ screen, read top to bottom:
   check behind a disclosure; alert at Z, the five-minute chart, ✦ Explain. Levels are named by
   side as on order-block: a bull's stop is S1 with R1, R2 ahead; a bear's stop is R1 with S1, S2
   (`ladderNames`, display only: the engine keeps `s1` and `targets`). It follows the latest board.
+- **On the main chart** (the chart's Overlays menu › **Flow zones**, off by default): the charted
+  stock's live order blocks (fresh or tested) as boxes from their candle to the right edge, the
+  active one stronger, on intraday intervals while the stock is on today's board
+  (`src/terminal/flowZones.ts`). Ideas only: nothing is logged or placed.
 
 The responses carry `previous` (the board a minute before, five on a rebuilt day, as ranks:
 `src/core/flow/rankMoves.ts`) for the rank moves, and a closed board's `nextOpen` comes from NSE's

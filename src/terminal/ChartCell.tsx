@@ -43,6 +43,10 @@ import { coneChart } from "./coneOverlay";
 import { ResultsMoveCard } from "./ResultsMoveCard";
 import { ChartOverlays } from "./ChartOverlays";
 import { AUTO_PATTERNS_ID, chartIndicators, isMovingAverage, type OverlayItem } from "./overlayModel";
+import { api } from "@/client/api";
+import { useTimeMachine } from "@/client/timeMachine";
+import { useFlowRequest } from "@/client/useFlowRequest";
+import { flowZonesView } from "./flowZones";
 import { ChartTradeBar } from "./ChartTradeBar";
 import { tradeDrawing } from "./chartTradeModel";
 import { clearChartTrade, setChartTradeLevels, useChartTrade } from "./chartTradeStore";
@@ -276,6 +280,23 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
   const conesOn = showCones && cone.status === "ready";
   const resultsView = conesOn && cone.status === "ready" ? cone.results : null;
   useEffect(() => engineRef.current?.setExpectedMove(conesOn && cone.status === "ready" ? cone.overlay : null), [conesOn, cone]);
+
+  // Flow zones: today's order blocks for this stock while it's on the Flow board, refreshed each minute while the switch is on.
+  const showFlowZones = usePrefs((prefs) => prefs.showFlowZones);
+  const flowInstrument = usePrefs((prefs) => prefs.flowInstrument);
+  const replaying = useTimeMachine((state) => state.asOf !== null);
+  const wantsZones = showFlowZones && intervalMeta.intraday && !replaying;
+  const zonesRequest = useCallback(
+    (signal: AbortSignal) => (wantsZones ? api.flowSetup(cell.symbol, undefined, flowInstrument, signal) : Promise.resolve(null)),
+    [wantsZones, cell.symbol, flowInstrument],
+  );
+  const zonesResult = useFlowRequest(zonesRequest, wantsZones ? 60_000 : 0);
+  const flowZones = useMemo(
+    () => flowZonesView({ intraday: intervalMeta.intraday, replaying, response: zonesResult.data, error: zonesResult.error }),
+    [intervalMeta.intraday, replaying, zonesResult.data, zonesResult.error],
+  );
+  const shownZones = showFlowZones && flowZones.status === "ready" ? flowZones.zones : null;
+  useEffect(() => engineRef.current?.setFlowZones(shownZones ?? []), [shownZones]);
 
   // Same for the top-right toolbar (it mounts once the first legend arrives), and the results card under it.
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -577,6 +598,22 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
           data: { lines: supportLines?.length ?? 0 },
         }]
       : []),
+    {
+      key: "flowZones",
+      label: "Flow zones",
+      checked: showFlowZones,
+      disabled: flowZones.status === "off",
+      count: shownZones ? shownZones.length : undefined,
+      onToggle: () => toggleChartOverlay("showFlowZones"),
+      title:
+        flowZones.status === "off" ? flowZones.reason
+        : !showFlowZones ? "Show today's Flow order blocks for this stock, when it's on the Flow board (unproven: Flow's research gate is inconclusive)"
+        : flowZones.status === "none" ? `${flowZones.reason}\nHide Flow zones`
+        : flowZones.status === "loading" ? "Loading the Flow setup…"
+        : "Hide the Flow order blocks",
+      testId: "flow-zones-toggle",
+      data: { zones: shownZones?.length ?? 0 },
+    },
     { key: "patterns", label: "Chart patterns", checked: chartPatterns, onToggle: () => toggleChartOverlay("chartPatterns"), title: "Triangles, flags, double bottoms… with breakout, stop and target" },
     {
       key: "cones",
