@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { AiExplainRequest, AiExplainResponse, AiStatusResponse } from "@/contracts/api";
+import type { AiBriefResponse, AiExplainRequest, AiExplainResponse, AiReviewRange, AiReviewResponse, AiStatusResponse } from "@/contracts/api";
 import { api } from "@/client/api";
 
 // Is AI on? (#161) One GET /api/ai/status per page load, shared by every AI
@@ -42,3 +42,9 @@ export function useAiEnabled(): boolean {
 
 /** Ask Claude to explain a trade (the answer is a status; AI errors don't throw). */
 export const explainTrade = (request: AiExplainRequest, signal?: AbortSignal): Promise<AiExplainResponse> => api.aiExplain(request, signal);
+
+/** The brief's AI summary (#166). */
+export const briefSummary = (signal?: AbortSignal): Promise<AiBriefResponse> => api.aiBrief(signal);
+
+/** Review the journal's closed trades over a range (#166). */
+export const reviewJournal = (range: AiReviewRange, signal?: AbortSignal): Promise<AiReviewResponse> => api.aiReview({ range }, signal);

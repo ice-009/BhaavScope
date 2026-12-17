@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { LiveStatus } from "@/client/marketData";
+import { liveHub, type LiveStatus } from "@/client/marketData";
 import { setAsOf, useTimeMachine } from "@/client/timeMachine";
 import { ARCHIVE_START } from "@/core/backtest/phases";
-import { DAY_MS, istParts } from "@/core/market/session";
+import { DAY_MS, isMarketOpen, istParts } from "@/core/market/session";
 import { isoDay } from "@/core/reference/timeMachine";
 import { Button, Glyph, cx } from "./kit";
-import { feedState, quickDays, shortDay } from "./shellModel";
+import { feedState, quickDays, quietText, shortDay } from "./shellModel";
 import "./shell.css";
 
 // The Time Machine's entry control in the top bar (#146), a pill:
@@ -23,6 +23,21 @@ export function openReplayPicker() {
 }
 
 const todayIso = () => isoDay(istParts().day);
+
+/** How long the live stream has had no price tick, in market hours (0 otherwise or before the first tick). Re-checked every 5 s. */
+function useQuietMs(status: LiveStatus): number {
+  const [quietMs, setQuietMs] = useState(0);
+  useEffect(() => {
+    if (status !== "live") return;
+    const check = () => setQuietMs(isMarketOpen() && liveHub.lastTickAt ? Date.now() - liveHub.lastTickAt : 0);
+    const timer = setInterval(check, 5_000);
+    return () => {
+      clearInterval(timer);
+      setQuietMs(0);
+    };
+  }, [status]);
+  return status === "live" ? quietMs : 0;
+}
 /** The newest day to replay: yesterday (today is the live terminal). */
 const latestPastDay = () => isoDay(istParts().day - DAY_MS);
 
@@ -59,7 +74,9 @@ export function ReplayPill({ status, endOfDay, statusTitle }: { status: LiveStat
   }, [open]);
 
   const year = Number(todayIso().slice(0, 4));
-  const feed = feedState(status, endOfDay);
+  const quietMs = useQuietMs(status);
+  const feed = feedState(status, endOfDay, quietMs);
+  const quietNote = feed.tone === "warn" && status === "live" ? `No price tick for ${quietText(quietMs)}: prices may be stale (the broker feed is reconnecting)\n` : "";
   const day = shown ?? asOf;
 
   return (
@@ -71,7 +88,7 @@ export function ReplayPill({ status, endOfDay, statusTitle }: { status: LiveStat
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={asOf ? `Replaying ${day ? shortDay(day, year) : ""}: change day` : `${feed.label}: replay a past day`}
-        title={asOf ? "Change the replay day" : `${statusTitle}\nClick to replay a past day`}
+        title={asOf ? "Change the replay day" : `${quietNote}${statusTitle}\nClick to replay a past day`}
         onClick={() => setOpen((value) => !value)}
       >
         {asOf ? <Glyph.replay size={14} /> : <span className="tx-replaypill-dot" aria-hidden="true" />}
