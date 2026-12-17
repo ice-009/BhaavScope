@@ -30,6 +30,7 @@ import { SymbolJumpChip } from "./JumpChip";
 import { DrawingProperties } from "./DrawingProperties";
 import { CHART_INTERVAL_CONFIG, INTERVAL_META } from "@/core/market/intervals";
 import { olderRequest } from "@/core/market/olderBars";
+import { applyPendingRange } from "./rangePicks";
 import { applyTick, fetchHistory, liveHub } from "@/client/marketData";
 import { useAlerts } from "@/client/alertsFeed";
 import { timeMachine, useAsOfKey } from "@/client/timeMachine";
@@ -497,6 +498,7 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
             showRevealed(true);
           } else {
             engine.setData(result.bars, { intervalMs: meta.ms, intraday: meta.intraday, resetView: true });
+            applyPendingRange(index, engine);
             engine.setCorporateActions(result.corporateActions);
             if (activeRef.current && day !== null) setReplayBars({ times: result.bars.map((bar) => bar.time), intraday: meta.intraday });
           }

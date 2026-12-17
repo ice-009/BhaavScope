@@ -1,18 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ThemeController } from "@/terminal/ThemeController";
 import { THEME_BOOT_SCRIPT } from "@/terminal/themeBoot";
 import "./globals.css";
 import "@/terminal/kit/kit.css";
-
-// Inter for the whole UI; tabular figures are switched on in globals.css. next/font
-// self-hosts it at build time, and --font-ui falls back to the system stack without it.
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Tradex Charts",
@@ -28,8 +19,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e4e2dc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0d10" },
+    { media: "(prefers-color-scheme: light)", color: "#e0e3eb" },
+    { media: "(prefers-color-scheme: dark)", color: "#2a2e39" },
   ],
   colorScheme: "dark light",
 };
@@ -45,7 +36,7 @@ export default function RootLayout({
     // hence suppressHydrationWarning (it covers this element's attributes only).
     <html
       lang="en"
-      className={`${inter.variable} h-full antialiased`}
+      className="h-full antialiased"
       data-scroll-behavior="smooth"
       data-theme="dark"
       data-theme-choice="system"

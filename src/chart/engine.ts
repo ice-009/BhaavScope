@@ -742,6 +742,25 @@ export class ChartEngine {
     this.invalidate();
   }
 
+  /**
+   * Fit the bars from `time` to the last one in the plot (the range bar's 1D … All), with
+   * the usual gap on the right, and auto-scale the price. Bars before `time` stay
+   * scrolled off to the left.
+   */
+  showFrom(time: number) {
+    const n = this.bars.length;
+    if (!n || this.plotWidth <= 0) return;
+    this.stopMotion();
+    let first = this.bars.findIndex((bar) => bar.time >= time);
+    if (first < 0) first = n - 1;
+    const count = n - first;
+    this.rightOffset = DEFAULT_RIGHT_OFFSET;
+    this.barSpacing = this.plotWidth / (count + DEFAULT_RIGHT_OFFSET + 0.5);
+    for (const pane of this.panes) pane.auto = true;
+    this.clampView();
+    this.invalidate();
+  }
+
   scrollToRealtime() {
     this.stopMotion();
     this.rightOffset = DEFAULT_RIGHT_OFFSET;
@@ -2338,14 +2357,24 @@ export class ChartEngine {
     ctx.restore();
   }
 
-  /** The last price: a dotted line across the plot in the theme accent (its tag is on the price axis). */
+  /**
+   * The last price's colour, as on TradingView: the last bar's up / down colour (against
+   * the bar before it), the theme's neutral last-price colour with a single bar.
+   */
+  private lastPriceColor(): string {
+    const n = this.bars.length;
+    if (n < 2) return this.theme.lastPrice;
+    return this.bars[n - 1].close >= this.bars[n - 2].close ? this.theme.up : this.theme.down;
+  }
+
+  /** The last price: a dotted line across the plot in the last bar's colour (its tag is on the price axis). */
   private drawLastPriceLine(pane: Pane) {
     const last = this.bars[this.bars.length - 1];
     if (!last) return;
     const ctx = this.ctx;
     const y = this.crisp(this.valueToY(pane, last.close));
     ctx.save();
-    ctx.strokeStyle = this.theme.lastPrice;
+    ctx.strokeStyle = this.lastPriceColor();
     ctx.globalAlpha = 0.85;
     ctx.setLineDash([2, 3]);
     ctx.lineWidth = 1;
@@ -2416,14 +2445,14 @@ export class ChartEngine {
       const tags: Array<{ y: number; text: string; bg: string; fg: string; priority: number }> = [];
       if (pane.id === "main") {
         const last = this.bars[this.bars.length - 1];
-        if (last) tags.push({ y: this.valueToY(pane, last.close), text: formatPrice(last.close), bg: this.theme.lastPrice, fg: this.theme.lastPriceText, priority: 0 });
+        if (last) tags.push({ y: this.valueToY(pane, last.close), text: formatPrice(last.close), bg: this.lastPriceColor(), fg: this.theme.lastPriceText, priority: 0 });
         if (this.tradePlan) {
           const plan = this.tradePlan;
           if (plan.target !== null) tags.push({ y: this.valueToY(pane, plan.target), text: formatPrice(plan.target), bg: this.theme.up, fg: this.theme.tagText, priority: 1 });
           tags.push({ y: this.valueToY(pane, plan.stop), text: formatPrice(plan.stop), bg: this.theme.down, fg: this.theme.tagText, priority: 1 });
           // The entry usually equals the last price at the close; one tag is enough then.
           if (!last || Math.abs(plan.entry - last.close) > plan.entry * 0.0005) {
-            tags.push({ y: this.valueToY(pane, plan.entry), text: formatPrice(plan.entry), bg: this.theme.crosshairLabel, fg: this.theme.textStrong, priority: 2 });
+            tags.push({ y: this.valueToY(pane, plan.entry), text: formatPrice(plan.entry), bg: this.theme.neutralTag, fg: this.theme.tagText, priority: 2 });
           }
         }
         if (this.chartTrade) {
@@ -2540,7 +2569,7 @@ export class ChartEngine {
     if (local && this.mouse && region?.kind === "plot") {
       const { y } = this.mouse;
       const pane = region.pane;
-      this.drawAxisTag(y, this.formatPaneValue(pane, this.yToValue(pane, y)), this.theme.crosshairLabel, this.theme.textStrong);
+      this.drawAxisTag(y, this.formatPaneValue(pane, this.yToValue(pane, y)), this.theme.crosshairLabel, this.theme.crosshairText);
     }
 
     const label = formatCrosshairTime(local ? this.indexToTime(index) : this.bars[index].time, this.intraday);
@@ -2551,7 +2580,7 @@ export class ChartEngine {
     ctx.beginPath();
     ctx.roundRect(left, plotBottom + 3, width, TIME_AXIS_HEIGHT - 6, 2);
     ctx.fill();
-    ctx.fillStyle = this.theme.textStrong;
+    ctx.fillStyle = this.theme.crosshairText;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, left + width / 2, plotBottom + TIME_AXIS_HEIGHT / 2);
@@ -2582,7 +2611,7 @@ export class ChartEngine {
     ctx.beginPath();
     ctx.arc(left + 10, top + height / 2, 3, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = this.theme.textStrong;
+    ctx.fillStyle = this.theme.crosshairText;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText(tip.text, left + 18, top + height / 2 + 0.5);

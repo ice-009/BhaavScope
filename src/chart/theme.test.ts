@@ -30,10 +30,13 @@ describe("chart themes mirror the CSS tokens", () => {
     expect(theme.up).toBe(css["--pos"]);
     expect(theme.down).toBe(css["--neg"]);
     expect(theme.lastPrice).toBe(css["--accent"]);
+    expect(theme.crosshairText).toBe("#ffffff");
   });
 
   it.each(cases)("%s: the last-price tag reads, and vertical grid lines are fainter than horizontal ones", (_name, theme) => {
-    expect(contrastRatio(theme.lastPriceText, theme.lastPrice)).toBeGreaterThanOrEqual(4.5);
+    // The tag takes the last bar's colour (TradingView's teal / red, white text: ≥ 3:1, as TradingView has it).
+    for (const bg of [theme.lastPrice, theme.up, theme.down]) expect(contrastRatio(theme.lastPriceText, bg)).toBeGreaterThanOrEqual(3.5);
+    expect(contrastRatio(theme.crosshairText, theme.crosshairLabel)).toBeGreaterThanOrEqual(4.5);
     expect(parseColor(theme.gridVertical)![3]).toBeLessThan(parseColor(theme.grid)![3]);
   });
 
@@ -47,7 +50,7 @@ describe("chart themes mirror the CSS tokens", () => {
 describe("withFontFamily", () => {
   it("swaps the family, keeps the size, and returns the same object for the same inputs", () => {
     const themed = withFontFamily(DARK_THEME, '__Inter_abc, "__Inter_Fallback_abc", sans-serif');
-    expect(themed.font).toBe('11px __Inter_abc, "__Inter_Fallback_abc", sans-serif');
+    expect(themed.font).toBe('12px __Inter_abc, "__Inter_Fallback_abc", sans-serif');
     expect(themed.up).toBe(DARK_THEME.up);
     expect(withFontFamily(DARK_THEME, '__Inter_abc, "__Inter_Fallback_abc", sans-serif')).toBe(themed);
     expect(withFontFamily(LIGHT_THEME, "Inter").scheme).toBe("light");
@@ -65,12 +68,12 @@ describe("light chart contrast", () => {
   it("axis text is ≥ 4.5:1 on the canvas and on the crosshair label", () => {
     expect(contrastRatio(LIGHT_THEME.text, bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(LIGHT_THEME.textStrong, bg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(LIGHT_THEME.textStrong, LIGHT_THEME.crosshairLabel)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(LIGHT_THEME.crosshairText, LIGHT_THEME.crosshairLabel)).toBeGreaterThanOrEqual(4.5);
   });
   it("tag text reads on the up / down / neutral tags", () => {
-    for (const key of ["up", "down", "neutralTag"] as const) {
-      expect(contrastRatio(LIGHT_THEME.tagText, LIGHT_THEME[key]), key).toBeGreaterThanOrEqual(4.5);
-    }
+    // TradingView's white on its teal / red tags (3.6 and 3.9:1): short, bold-weight numbers.
+    for (const key of ["up", "down"] as const) expect(contrastRatio(LIGHT_THEME.tagText, LIGHT_THEME[key]), key).toBeGreaterThanOrEqual(3.5);
+    expect(contrastRatio(LIGHT_THEME.tagText, LIGHT_THEME.neutralTag)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(LIGHT_THEME.alertText, LIGHT_THEME.alert)).toBeGreaterThanOrEqual(3);
     for (const theme of [LIGHT_THEME, DARK_THEME]) expect(contrastRatio(theme.supportText, theme.support), theme.scheme).toBeGreaterThanOrEqual(4.5);
   });
