@@ -35,6 +35,11 @@
   .tx-plan-grid.is-single { grid-template-columns: minmax(0, 1fr); max-width: 1100px; }
 }
 .tx-today-card { padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
+/* Trading's Today (one column, #191): the page and its header already name it, so no card or title of its own. */
+.tx-plan-grid.is-single .tx-today-card { padding: 0; border: 0; background: none; }
+.tx-plan-grid.is-single .tx-today-heading { justify-content: flex-end; min-height: 0; padding: 0; margin: 0 0 var(--sp-2); border: 0; }
+.tx-plan-grid.is-single .tx-today-heading > span:first-child,
+.tx-plan-grid.is-single .tx-today-heading h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tx-today-heading, .tx-today-summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); }
 .tx-today-heading { padding-bottom: var(--sp-3); margin-bottom: var(--sp-3); border-bottom: 1px solid var(--border); }
 .tx-today-heading > span:first-child { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-lg); color: var(--accent-text); background: var(--accent-soft); }

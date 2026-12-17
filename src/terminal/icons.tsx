@@ -372,6 +372,43 @@ export const Icons = {
       <rect x={14} y={9} width={4} height={8} rx={0.5} fill="currentColor" />
     </Svg>
   ),
+  hollowCandles: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M8 3v3M8 16v5M16 3v6M16 17v4" />
+      <rect x={6} y={6} width={4} height={10} rx={0.5} />
+      <rect x={14} y={9} width={4} height={8} rx={0.5} />
+    </Svg>
+  ),
+  heikin: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M7 4v3M7 15v4M12 6v3M12 16v3M17 8v2M17 18v2" />
+      <rect x={5.5} y={7} width={3} height={8} rx={0.5} fill="currentColor" />
+      <rect x={10.5} y={9} width={3} height={7} rx={0.5} fill="currentColor" />
+      <rect x={15.5} y={10} width={3} height={8} rx={0.5} />
+    </Svg>
+  ),
+  ohlcBars: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M8 4v15M5 8h3M8 15h3M16 6v13M13 10h3M16 16h3" />
+    </Svg>
+  ),
+  lineChart: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M3 17l5-6 4 3 4-7 5 4" />
+    </Svg>
+  ),
+  areaChart: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M3 16l5-6 4 3 4-7 5 4" />
+      <path d="M3 16l5-6 4 3 4-7 5 4V20H3z" fill="currentColor" fillOpacity={0.25} stroke="none" />
+    </Svg>
+  ),
+  alarm: (p: IconProps) => (
+    <Svg {...p}>
+      <circle cx={12} cy={13} r={7} />
+      <path d="M12 10v3l2 2M4 5l3-2M20 5l-3-2" />
+    </Svg>
+  ),
   indicators: (p: IconProps) => (
     <Svg {...p}>
       <path d="M3 17l5-6 4 3 4-6 5 5" />

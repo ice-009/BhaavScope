@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { signOut, useSession } from "next-auth/react";
-import { CHART_TYPES } from "@/chart/types";
+import { CHART_TYPES, type ChartType } from "@/chart/types";
 import { FAVORITE_INTERVALS, INTERVALS, INTERVAL_META } from "@/core/market/intervals";
 import { liveHub, type LiveStatus } from "@/client/marketData";
 import { useApiUsage } from "@/client/usageFeed";
@@ -31,6 +31,12 @@ import { IconButton } from "./kit";
 // dot, the theme and the account menu.
 
 const noSubscribe = () => () => {};
+
+/** The chart type's own icon, on its button and in its menu (as on TradingView). */
+function ChartTypeIcon({ type, size }: { type: ChartType; size: number }) {
+  const Icon = { candles: Icons.candles, hollow: Icons.hollowCandles, heikin: Icons.heikin, bars: Icons.ohlcBars, line: Icons.lineChart, area: Icons.areaChart }[type];
+  return <Icon size={size} />;
+}
 
 export function TopBar({ page, onLayoutDialog }: { page: AppPage; onLayoutDialog: (dialog: LayoutDialogState) => void }) {
   const cell = useTerminal((state) => state.cells[state.activeCell]);
@@ -130,7 +136,7 @@ export function TopBar({ page, onLayoutDialog }: { page: AppPage; onLayoutDialog
               title="Chart type"
               trigger={
                 <>
-                  <Icons.candles size={17} />
+                  <ChartTypeIcon type={cell.chartType} size={18} />
                   <Icons.chevronDown size={13} />
                 </>
               }
@@ -147,7 +153,7 @@ export function TopBar({ page, onLayoutDialog }: { page: AppPage; onLayoutDialog
                         close();
                       }}
                     >
-                      <span className="tx-check">{cell.chartType === type.value && <Icons.check size={14} />}</span>
+                      <ChartTypeIcon type={type.value} size={18} />
                       {type.label}
                     </button>
                   ))}
