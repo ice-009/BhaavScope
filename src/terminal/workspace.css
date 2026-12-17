@@ -158,3 +158,12 @@
 @media (max-width: 640px) {
   .tx-rangebar-clock, .tx-rangebar-sep { display: none; }
 }
+
+/* ---------- The top bar at laptop widths: icons before the app controls go off the edge ---------- */
+@media (max-width: 1400px) {
+  .tx-tb-tools .tx-tb-btn > span { display: none; }
+}
+@media (max-width: 1180px) {
+  .tx-pagenav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tx-pagenav-link { padding: 0 7px; }
+}

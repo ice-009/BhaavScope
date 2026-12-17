@@ -10,7 +10,7 @@ import type { ApiUsageResponse } from "@/contracts/api";
 import { AskAiButton } from "./AiChat";
 import { END_OF_DAY_INTRADAY_HINT, END_OF_DAY_LABEL, END_OF_DAY_STATUS_HINT } from "./endOfDay";
 import { MarketDataDialog } from "./MarketDataDialog";
-import { updateActiveCell, useTerminal } from "./store";
+import { getState, openSidePanel, updateActiveCell, useTerminal } from "./store";
 import { Icons } from "./icons";
 import { LayoutsMenu, type LayoutDialogState } from "./LayoutsMenu";
 import { Dropdown, useTerminalUI } from "./ui";
@@ -175,6 +175,19 @@ export function TopBar({ page, onLayoutDialog }: { page: AppPage; onLayoutDialog
             <button type="button" className="tx-tb-btn" onClick={() => ui.openIndicators()} title="Indicators (/)">
               <Icons.indicators size={17} />
               <span>Indicators</span>
+            </button>
+
+            <button
+              type="button"
+              className="tx-tb-btn"
+              title="Alerts on the charted stock"
+              onClick={() => {
+                const { watchlistOpen, sidePanel } = getState();
+                if (!watchlistOpen || sidePanel !== "alerts") openSidePanel("alerts");
+              }}
+            >
+              <Icons.alarm size={18} />
+              <span>Alert</span>
             </button>
 
             <LayoutsMenu onDialog={onLayoutDialog} />
