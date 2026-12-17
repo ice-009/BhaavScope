@@ -22,6 +22,12 @@ describe("feedState", () => {
     expect(feedState("offline", false).tone).toBe("neg");
     expect(feedState("live", true).label).toBe("End-of-day");
   });
+  it("turns a live stream that went quiet amber, with how long", () => {
+    expect(feedState("live", false, 59_000)).toEqual({ label: "Live", tone: "pos" });
+    expect(feedState("live", false, 75_000)).toEqual({ label: "Quiet 75s", tone: "warn" });
+    expect(feedState("live", false, 200_000).label).toBe("Quiet 3m");
+    expect(feedState("delayed", false, 200_000).label).toBe("Delayed"); // polled: already amber
+  });
 });
 
 describe("hubState", () => {

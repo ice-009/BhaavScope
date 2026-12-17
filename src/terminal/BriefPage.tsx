@@ -10,13 +10,15 @@ import { formatPrice } from "@/core/format";
 import { api } from "@/client/api";
 import { DataTable, EmptyState, Glyph, InfoTip, Pill, Section, cx, signed, toneOf, type Tone } from "./kit";
 import { PageBar } from "./PageBar";
+import { BriefAiSummary } from "./AiBrief";
 
 // /brief: today's pre-market brief (issue #35), built by the server when the
 // page opens — the same content the 08:45 IST Telegram / push brief carries:
 // the sealed plan's ideas, open trades and what to do with them, results today
 // for your stocks, F&O ban-list changes and data health. On the kit (#146):
 // the terminal's page bar, one Section per part, numbers in tables and pills,
-// the explanations behind ⓘ.
+// the explanations behind ⓘ. With an Anthropic key, Claude's 2–3 line AI
+// summary of it on top (#166, AiBrief.tsx); without one, nothing changes.
 
 const ENTRY_WORDS = { close: "Near the close", "buy-stop": "Buy-stop", btst: "BTST at the close" } as const;
 const REASON_WORDS: Record<BriefReason, string> = { watchlist: "Watchlist", plan: "In the plan", trade: "Held" };
@@ -94,6 +96,7 @@ function BriefBody({ brief }: { brief: Brief }) {
   const [missingTitle, missingWhy] = plan.status === "missing" ? splitReason(plan.reason) : ["", ""];
   return (
     <>
+      <BriefAiSummary day={brief.day} />
       <Section
         title="Plan"
         meta={

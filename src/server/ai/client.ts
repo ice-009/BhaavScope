@@ -25,6 +25,10 @@ export const AI_FEATURES = {
   explain: { effort: "low", maxTokens: 8_000 },
   /** Ask anything (#165): one answer, streamed; up to AI_CHAT_MAX_TOOL_CALLS tool calls. */
   chat: { effort: "low", maxTokens: 16_000 },
+  /** The brief's AI summary line (#166): 2–3 short lines. */
+  brief: { effort: "low", maxTokens: 8_000 },
+  /** The journal review (#166): strengths, patterns and one rule to try. */
+  review: { effort: "medium", maxTokens: 16_000 },
 } as const satisfies Record<string, { effort: "low" | "medium" | "high"; maxTokens: number }>;
 
 /** AI_DAILY_TOKENS default: tokens per user per IST day. */
