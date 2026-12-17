@@ -81,33 +81,40 @@ export async function pickInterval(page: Page, label: string) {
   await chartReady(page);
 }
 
-/** Each dock sub-view's tab (#159): Trade, Flow, Scan or Research. */
-const DOCK_TAB_OF: Record<string, "Trade" | "Flow" | "Scan" | "Research"> = {
-  Today: "Trade",
-  Positions: "Trade",
-  Intraday: "Flow",
-  Ideas: "Trade",
-  Journal: "Trade",
-  Setups: "Scan",
-  Compare: "Scan",
-  "Day high/low": "Scan",
-  Value: "Research",
-  Backtest: "Research",
-  Lab: "Research",
+/** Where each section lives (#191): Value is the Portfolio page; the rest are Trading's sections. */
+const SECTION_PAGE: Record<string, "Trading" | "Portfolio"> = {
+  Today: "Trading",
+  Positions: "Trading",
+  Intraday: "Trading",
+  Ideas: "Trading",
+  Journal: "Trading",
+  Setups: "Trading",
+  Compare: "Trading",
+  "Day high/low": "Trading",
+  Value: "Portfolio",
+  Backtest: "Trading",
+  Lab: "Trading",
 };
 
-/** Open a bottom-dock sub-view (Today, Positions, Intraday, Journal, Setups, Compare, Day high/low, Value, Backtest, Lab). */
-export async function openDockTab(page: Page, name: keyof typeof DOCK_TAB_OF) {
-  const dock = page.locator(".tx-dock");
-  // Clicking the open tab closes the panel: click its tab only when it isn't the open one.
-  const tab = dock.locator(".tx-dock-tab", { hasText: new RegExp(`^${DOCK_TAB_OF[name]}`) });
-  if ((await tab.getAttribute("aria-pressed")) !== "true") await tab.click();
-  await expect(tab).toHaveAttribute("aria-pressed", "true");
-  if (name === "Intraday") {
-    await expect(dock.locator(".tx-dock-sub")).toHaveCount(0);
-    return;
-  }
-  const view = dock.getByRole("tab", { name: new RegExp(`^${name.replace("/", "\\/")}`) });
-  if ((await view.getAttribute("aria-selected")) !== "true") await view.click();
-  await expect(view).toHaveAttribute("aria-selected", "true");
+/**
+ * Open a section (#191; the old dock's sub-views): Today, Positions, Intraday, Ideas, Journal,
+ * Setups, Compare, Day high/low and Backtest, Lab on the Trading page; Value is the Portfolio page.
+ * Goes there through the top bar's page links and Trading's section nav, as a person would.
+ */
+export async function openDockTab(page: Page, name: keyof typeof SECTION_PAGE) {
+  const target = SECTION_PAGE[name];
+  const link = page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: target, exact: true });
+  if ((await link.getAttribute("aria-current")) !== "page") await link.click();
+  await expect(link).toHaveAttribute("aria-current", "page");
+  if (target === "Portfolio") return;
+  const section = page.getByRole("navigation", { name: "Trading sections" }).getByRole("link", { name: new RegExp(`^${name.replace("/", "\\/")}`) });
+  if ((await section.getAttribute("aria-current")) !== "page") await section.click();
+  await expect(section).toHaveAttribute("aria-current", "page");
+}
+
+/** Back to the Chart page through the top bar. */
+export async function openChartPage(page: Page) {
+  const link = page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Chart", exact: true });
+  if ((await link.getAttribute("aria-current")) !== "page") await link.click();
+  await expect(link).toHaveAttribute("aria-current", "page");
 }

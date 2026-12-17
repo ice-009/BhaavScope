@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { chartCell, expect, openDockTab, openTerminal, test } from "./fixtures";
+import { chartCell, expect, openChartPage, openDockTab, openTerminal, test } from "./fixtures";
 import type { FlowBoard } from "../src/core/flow/types";
 
-// Phone and tablet widths (#139). At 390 px the terminal used to go blank on every
-// bottom tab: the dock's tabs ran past the screen, and tapping one scrolled the whole
-// (overflow: hidden) terminal sideways, off the screen. These pin the fix: nothing
-// widens the page, an open panel fills a phone's width, the chart comes back when
-// it's closed, and the iPad-portrait top bar and sidebar drawer stay on screen.
+// Phone and tablet widths (#139, #191). At 390 px the terminal once went blank: tabs ran
+// past the screen and tapping one scrolled the whole terminal sideways. These pin that
+// nothing widens the page: every Trading section and Portfolio fill a phone's width with
+// the section strip in view, the Chart page comes back full size, and the iPad-portrait
+// top bar and sidebar drawer stay on screen.
 
 const screen = JSON.parse(readFileSync(path.join(__dirname, "../src/test/fixtures/valueScreen.json"), "utf8"));
 const day = Date.UTC(2026, 10, 12);
@@ -54,12 +54,12 @@ async function expectOnScreen(page: Page, selector: string) {
   return box!;
 }
 
-/** The open tab is wholly inside the dock's scrolling tab strip (not cut off at its edge). */
-const activeTabInStrip = (page: Page) =>
+/** The open section is wholly inside Trading's scrolling section strip (not cut off at its edge). */
+const activeSectionInStrip = (page: Page) =>
   page.evaluate(() => {
-    const strip = document.querySelector(".tx-dock-tabs")?.getBoundingClientRect();
-    const tab = document.querySelector(".tx-dock-tab.is-active")?.getBoundingClientRect();
-    return Boolean(strip && tab && tab.left >= strip.left - 0.5 && tab.right <= strip.right + 0.5);
+    const strip = document.querySelector(".tx-secnav")?.getBoundingClientRect();
+    const link = document.querySelector(".tx-secnav-link.is-active")?.getBoundingClientRect();
+    return Boolean(strip && link && link.left >= strip.left - 0.5 && link.right <= strip.right + 0.5);
   });
 
 const PHONE_TABS = ["Today", "Setups", "Compare", "Backtest", "Lab", "Value", "Intraday"] as const;
@@ -67,28 +67,24 @@ const PHONE_TABS = ["Today", "Setups", "Compare", "Backtest", "Lab", "Value", "I
 test.describe("phone (390 × 860)", () => {
   test.use({ viewport: { width: 390, height: 860 } });
 
-  test("every bottom tab fills the screen width, with no sideways scroll", async ({ page }) => {
+  test("every Trading section and Portfolio fill the screen width, with no sideways scroll", async ({ page }) => {
     await serveFixtures(page);
     await openTerminal(page);
-    // A phone starts on the chart, even if a panel was open last time.
-    await expect(page.locator(".tx-center > .tx-scr")).toHaveCount(0);
     await expectNoSidewaysScroll(page);
 
     for (const name of PHONE_TABS) {
       await openDockTab(page, name);
-      const panel = await expectOnScreen(page, ".tx-center > .tx-scr");
-      expect(panel.width, `${name} takes the full width`).toBeGreaterThanOrEqual(389);
-      expect(panel.height, `${name} takes the height under the top bar`).toBeGreaterThan(600);
-      await expect(page.locator(".tx-grid"), `${name} covers the chart`).toBeHidden();
-      await expectOnScreen(page, ".tx-dock-tab.is-active");
-      await expect.poll(() => activeTabInStrip(page), `the ${name} tab is in view in the dock`).toBe(true);
+      const body = await expectOnScreen(page, ".tx-page");
+      expect(body.width, `${name} takes the full width`).toBeGreaterThanOrEqual(389);
+      expect(body.height, `${name} takes the height under the top bar`).toBeGreaterThan(600);
+      await expect(page.getByTestId("chart-workspace"), `${name} has no chart beside it on a phone`).toBeHidden();
+      if (name !== "Value") await expect.poll(() => activeSectionInStrip(page), `the ${name} section is in view in the strip`).toBe(true);
       await expectNoSidewaysScroll(page);
     }
     await expect(page.getByRole("region", { name: "Intraday Flow" })).toBeVisible();
 
-    // The chevron at the end of the dock brings the chart back, full size.
-    await page.getByTitle("Collapse panel").click();
-    await expect(page.locator(".tx-center > .tx-scr")).toHaveCount(0);
+    // The Chart page brings the chart back, full size.
+    await openChartPage(page);
     const chart = await expectOnScreen(page, ".tx-cell");
     expect(chart.width).toBeGreaterThan(250);
     await expect(chartCell(page).locator(".tx-legend-ohlc")).toBeVisible();
@@ -100,6 +96,7 @@ test.describe("phone (390 × 860)", () => {
     const bar = await expectOnScreen(page, ".tx-topbar");
     expect(bar.height).toBeLessThanOrEqual(72);
     await expectOnScreen(page, ".tx-symbol-btn");
+    await expectOnScreen(page, ".tx-pagenav");
     await expectOnScreen(page, ".tx-avatar");
     await expectNoSidewaysScroll(page);
   });
@@ -108,16 +105,17 @@ test.describe("phone (390 × 860)", () => {
 test.describe("tablet (820 × 1180)", () => {
   test.use({ viewport: { width: 820, height: 1180 } });
 
-  test("the top bar, the open tab and the sidebar drawer stay on screen", async ({ page }) => {
+  test("the top bar, the open section and the sidebar drawer stay on screen", async ({ page }) => {
     await serveFixtures(page);
     await openTerminal(page);
     await expectOnScreen(page, ".tx-avatar");
     await openDockTab(page, "Intraday");
-    await expectOnScreen(page, ".tx-center > .tx-scr");
-    await expectOnScreen(page, ".tx-dock-tab.is-active");
+    await expectOnScreen(page, ".tx-page");
+    await expectOnScreen(page, ".tx-secnav-link.is-active");
     await expectNoSidewaysScroll(page);
 
-    // The watchlist opens as a drawer under the top bar, over the panel.
+    // On the Chart page the watchlist opens as a drawer under the top bar, over the chart.
+    await openChartPage(page);
     await page.getByTitle("Watchlists", { exact: true }).click();
     const drawer = await expectOnScreen(page, ".tx-side");
     const bar = (await page.locator(".tx-topbar").boundingBox())!;

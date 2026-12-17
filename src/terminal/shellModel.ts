@@ -81,7 +81,7 @@ export function hubState(usage: ApiUsageResponse | null): { tone: Tone; label: s
 /** A command palette entry. */
 export interface Command {
   id: string;
-  group: "Symbols" | "Tabs" | "Panels" | "Actions" | "Chart";
+  group: "Symbols" | "Pages" | "Panels" | "Actions" | "Chart";
   label: string;
   /** Extra words it should match ("screener" finds Explore). */
   keywords?: string;
@@ -178,6 +178,54 @@ export function migrateLastViews(saved: unknown, current: DockView): Record<Dock
   }
   out[tabOf(current)] = current;
   return out;
+}
+
+// ── Pages (#191) ─────────────────────────────────────────────────────────────
+// Tradex has three pages under one top bar: the Chart (`/`, pure charting), the
+// long-term Portfolio (`/portfolio`, the Value screens) and short-term Trading
+// (`/trading/...`, the plan, Flow, setups, positions, ideas, journal and the
+// evidence). The dock's sub-view ids (`DockView`) name Trading's sections, so
+// stored choices, ⌘K and `openDockView` keep working; each has a URL.
+
+export type AppPage = "chart" | "portfolio" | "trading";
+
+export const APP_PAGES: ReadonlyArray<{ id: AppPage; label: string; href: string; title: string }> = [
+  { id: "chart", label: "Chart", href: "/", title: "Charts: drawings, indicators, layouts" },
+  { id: "portfolio", label: "Portfolio", href: "/portfolio", title: "Long term: the model portfolio and the Value screens" },
+  { id: "trading", label: "Trading", href: "/trading", title: "Short term: today's plan, intraday Flow, setups, positions, ideas and journal" },
+];
+
+/** Trading's sections, grouped as its side nav shows them; `slug` is the path after /trading ("" = /trading). */
+export const TRADING_GROUPS: ReadonlyArray<{ label: string; sections: ReadonlyArray<{ view: DockView; slug: string }> }> = [
+  { label: "Today", sections: [{ view: "plan", slug: "" }, { view: "flow", slug: "intraday" }, { view: "positions", slug: "positions" }] },
+  { label: "Find", sections: [{ view: "screener", slug: "setups" }, { view: "highlow", slug: "day-high-low" }, { view: "compare", slug: "compare" }] },
+  { label: "Review", sections: [{ view: "ideas", slug: "ideas" }, { view: "journal", slug: "journal" }] },
+  { label: "Evidence", sections: [{ view: "backtest", slug: "backtest" }, { view: "lab", slug: "lab" }] },
+];
+
+const TRADING_SECTIONS = TRADING_GROUPS.flatMap((group) => group.sections);
+
+/** The page a path belongs to. */
+export function pageOf(pathname: string): AppPage {
+  if (pathname === "/portfolio" || pathname.startsWith("/portfolio/")) return "portfolio";
+  if (pathname === "/trading" || pathname.startsWith("/trading/")) return "trading";
+  return "chart";
+}
+
+/** Where a section lives: Value is the Portfolio page, every other section a Trading path. */
+export function hrefOf(view: DockView): string {
+  if (view === "value") return "/portfolio";
+  const slug = TRADING_SECTIONS.find((section) => section.view === view)?.slug ?? "";
+  return slug ? `/trading/${slug}` : "/trading";
+}
+
+/** The section a path shows (null on the chart); an unknown Trading path is Today. */
+export function viewOfPath(pathname: string): DockView | null {
+  const page = pageOf(pathname);
+  if (page === "chart") return null;
+  if (page === "portfolio") return "value";
+  const slug = pathname.replace(/^\/trading\/?/, "").split("/")[0];
+  return TRADING_SECTIONS.find((section) => section.slug === slug)?.view ?? "plan";
 }
 
 /** "2 open · 5 ideas": the parts that aren't zero, joined; empty when all are. */

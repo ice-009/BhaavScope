@@ -1,8 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { ValueRow } from "@/core/value/types";
-import { openIdea } from "./ideaActions";
-import { isPhoneWidth } from "./breakpoints";
-import { getState, updateScreener } from "./store";
+import { openOnChartPage } from "./navigation";
 import { chartSupportLines, type ChartSupportLine } from "./valueDipModel";
 
 // The support levels the chart draws for a stock opened from the Value
@@ -50,9 +48,8 @@ export function clearChartSupports() {
  * open panel always covers the chart, so there it closes.
  */
 export function openOnChart(row: Pick<ValueRow, "symbol" | "dip">) {
-  openIdea(row.symbol);
-  if (isPhoneWidth()) updateScreener({ open: false, maximized: false });
-  else if (getState().screener.maximized) updateScreener({ maximized: false });
   const lines = chartSupportLines(row.dip?.supports ?? []);
   set(lines.length ? { symbol: row.symbol, lines } : null);
+  // The Chart page (#191), daily bars, with "← Portfolio" back.
+  openOnChartPage(row.symbol, { interval: "1d" });
 }

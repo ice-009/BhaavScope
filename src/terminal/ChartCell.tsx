@@ -47,6 +47,9 @@ import { api } from "@/client/api";
 import { useTimeMachine } from "@/client/timeMachine";
 import { useFlowRequest } from "@/client/useFlowRequest";
 import { flowZonesView } from "./flowZones";
+import { usePathname } from "next/navigation";
+import { pageOf } from "./shellModel";
+import { useArrival } from "./navigation";
 import { ChartTradeBar } from "./ChartTradeBar";
 import { tradeDrawing } from "./chartTradeModel";
 import { clearChartTrade, setChartTradeLevels, useChartTrade } from "./chartTradeStore";
@@ -86,7 +89,12 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
   const drawings = useTerminal((state) => state.drawings[state.cells[index].symbol] ?? EMPTY_DRAWINGS);
   const hideDrawings = usePrefs((prefs) => prefs.hideDrawings);
   const syncCrosshair = usePrefs((prefs) => prefs.syncCrosshair);
-  const showPlans = usePrefs((prefs) => prefs.showPlans);
+  const showPlansPref = usePrefs((prefs) => prefs.showPlans);
+  // The Chart page suggests nothing (#191): a setup's levels show in Trading's preview, and on
+  // the Chart page only for a stock opened from Trading.
+  const onChartPage = pageOf(usePathname()) === "chart";
+  const arrival = useArrival();
+  const showPlans = showPlansPref && (!onChartPage || arrival?.from === "trading");
   const showCones = usePrefs((prefs) => prefs.showCones);
   const linkSymbols = useTerminal((state) => state.linkSymbols);
   const idea = useIdea(cell.symbol);
@@ -577,15 +585,18 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
     { key: "levels", label: "S/R zones", checked: chartLevels, onToggle: () => toggleChartOverlay("chartLevels"), title: "The nearest support and resistance zone: hover one for how often price turned there" },
     { key: "mas", label: "Moving averages", checked: showMAs, count: movingAverages, onToggle: () => toggleChartOverlay("showMAs"), title: movingAverages ? "Show or hide the moving-average indicators (they stay in the layout)" : "No moving average on this chart: add one from Indicators" },
     { key: "volume", label: "Volume", checked: cell.showVolume, onToggle: () => updateCell(index, { showVolume: !cell.showVolume }) },
-    {
-      key: "plan",
-      label: "Plan levels",
-      checked: showPlans,
-      count: idea ? idea.hits.length : undefined,
-      onToggle: () => toggleChartOverlay("showPlans"),
-      title: idea && hit ? `${idea.hits.map((entry) => entry.screen.name).join(" · ")}\n${showPlans ? "Hide" : "Show"} the entry / stop / target` : "Entry, stop and target when a screen has a setup on this stock",
-      testId: "plan-toggle",
-    },
+    // Setup levels are Trading's: the switch shows where they can (Trading's preview, or a stock opened from Trading).
+    ...(!onChartPage || arrival?.from === "trading"
+      ? [{
+          key: "plan",
+          label: "Plan levels",
+          checked: showPlansPref,
+          count: idea ? idea.hits.length : undefined,
+          onToggle: () => toggleChartOverlay("showPlans"),
+          title: idea && hit ? `${idea.hits.map((entry) => entry.screen.name).join(" · ")}\n${showPlansPref ? "Hide" : "Show"} the entry / stop / target` : "Entry, stop and target when a screen has a setup on this stock",
+          testId: "plan-toggle",
+        }]
+      : []),
     ...(ownSupports
       ? [{
           key: "supports",
@@ -629,6 +640,7 @@ export function ChartCell({ index, active, multi }: { index: number; active: boo
   return (
     <div
       className={`tx-cell ${active && multi ? "is-active" : ""}`}
+      data-active={active ? "" : undefined}
       onPointerDownCapture={() => setActiveCell(index)}
       onPointerEnter={() => {
         hoveredRef.current = true;

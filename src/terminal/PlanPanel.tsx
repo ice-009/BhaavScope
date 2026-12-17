@@ -10,7 +10,6 @@ import { usePlanFeed } from "@/client/planFeed";
 import { refreshScreener, useScreenerFeed } from "@/client/screenerFeed";
 import { DivergingBar, Glyph, IconButton, InfoTip, PanelHeader, Pill, type Tone } from "./kit";
 import { useTerminal } from "./store";
-import { TodayPortfolio } from "./TodayPortfolio";
 import { excludedScreens } from "@/core/plan/explain";
 import { NotInPlan } from "./PlanNotInPlan";
 import { useMarketState, usePlanWithRisk } from "./usePlan";
@@ -69,8 +68,8 @@ export function PlanPanel({ part = "today" }: { part?: PlanPart }) {
                 )}
               </div>
             )}
-            <div className="tx-plan-grid">
-              <TodayPortfolio />
+            {/* The long-term portfolio is on the Portfolio page (#191): Today is the trading plan only. */}
+            <div className="tx-plan-grid is-single">
               <TodaysPlan plan={plan} state={state} evidence={ready} trades={trades} live={Boolean(data?.asOf?.live)} />
             </div>
           </>

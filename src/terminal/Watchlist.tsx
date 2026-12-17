@@ -37,6 +37,7 @@ import { useScreenerFeed } from "@/client/screenerFeed";
 import { SymbolJumpChip } from "./JumpChip";
 import { SymbolDetails } from "./SymbolDetails";
 import { useResultsSoon } from "./Dock";
+import { useArrival } from "./navigation";
 
 interface QuoteState extends Quote {
   dir: "up" | "down" | null;
@@ -151,7 +152,9 @@ export function Watchlist() {
   const activeSymbol = useTerminal((state) => state.cells[state.activeCell].symbol);
   const ui = useTerminalUI();
   const resultsSoon = useResultsSoon();
-  const hasSetup = useScreenerFeed((feed) => feed.ideas.has(activeSymbol));
+  // A setup card only for a stock opened from Trading (#191): the Chart page suggests nothing otherwise.
+  const fromTrading = useArrival()?.from === "trading";
+  const hasSetup = useScreenerFeed((feed) => feed.ideas.has(activeSymbol)) && fromTrading;
   const screened = useScreenerFeed((feed) => Boolean(feed.data));
   const symbols = useMemo(
     () => (watchlist.includes(activeSymbol) ? watchlist : [...watchlist, activeSymbol]),
@@ -185,7 +188,6 @@ export function Watchlist() {
     };
   }, [panel]);
   const { quotes, queue } = useQuotes(symbols);
-  const ideas = useScreenerFeed((feed) => feed.ideas);
   const resizeStart = useRef({ width: sizes.sidebarWidth });
   const [drag, setDrag] = useState<{ symbol: string; index: number } | null>(null);
 
@@ -270,7 +272,6 @@ export function Watchlist() {
         {rows.map((symbol, rowIndex) => {
           const quote = quotes[symbol];
           const tone = quote ? (quote.ch >= 0 ? "is-up" : "is-down") : "";
-          const idea = ideas.get(symbol);
           const eod = Boolean(quote?.delayed);
           return (
             <div
@@ -309,9 +310,7 @@ export function Watchlist() {
                 )}
                 <SymbolLogo symbol={symbol} />
                 <span className="tx-wl-symbol-text" title={symbol}>{symbol}</span>
-                {idea && (
-                  <Pill title={`Screener setups: ${idea.hits.map((hit) => hit.screen.name).join(", ")}`}>{idea.hits.length}</Pill>
-                )}
+                {/* Setup counts are Trading's (#191): the Chart page's list shows prices only. */}
                 <SymbolJumpChip symbol={symbol} compact />
               </span>
               <span
@@ -352,12 +351,12 @@ export function Watchlist() {
           <MarketPanel panel={marketTab} />
         </TabPanel>
       ) : (
-        // Setup: the charted stock's setup card and its day, the panel's full height (#159).
+        // Details: the charted stock's day; its setup card when opened from Trading (#159, #191).
         <div className="tx-side-setup" id="tx-symcard">
           {hasSetup ? (
             <SetupCard key={activeSymbol} symbol={activeSymbol} />
           ) : (
-            screened && <EmptyState inline className="tx-side-nosetup" icon={<Icons.target size={14} />} title="No setup today">
+            fromTrading && screened && <EmptyState inline className="tx-side-nosetup" icon={<Icons.target size={14} />} title="No setup today">
               No screen matches {activeSymbol}.
             </EmptyState>
           )}

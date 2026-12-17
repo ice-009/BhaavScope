@@ -17,6 +17,12 @@ import { Dropdown, useTerminalUI } from "./ui";
 import { ReplayPill } from "./ReplayPill";
 import { hubState } from "./shellModel";
 import { ThemeMenu } from "./ThemeMenu";
+import Link from "next/link";
+import { APP_PAGES, hrefOf, type AppPage } from "./shellModel";
+import { clearArrival, goTo, useArrival } from "./navigation";
+import { stepIdea } from "./ideaActions";
+import { useScreenerFeed } from "@/client/screenerFeed";
+import { IconButton } from "./kit";
 
 // The top bar (#146): the symbol and interval, then the chart controls as one
 // group, then the app controls as another: the command palette (⌘K), ✦ Ask AI
@@ -26,7 +32,7 @@ import { ThemeMenu } from "./ThemeMenu";
 
 const noSubscribe = () => () => {};
 
-export function TopBar({ onLayoutDialog }: { onLayoutDialog: (dialog: LayoutDialogState) => void }) {
+export function TopBar({ page, onLayoutDialog }: { page: AppPage; onLayoutDialog: (dialog: LayoutDialogState) => void }) {
   const cell = useTerminal((state) => state.cells[state.activeCell]);
   const ui = useTerminalUI();
   const { data: session } = useSession();
@@ -55,112 +61,120 @@ export function TopBar({ onLayoutDialog }: { onLayoutDialog: (dialog: LayoutDial
         TX
       </div>
 
-      <button type="button" className="tx-tb-btn tx-symbol-btn" onClick={() => ui.openSearch()} title="Change symbol">
-        <Icons.search size={15} />
-        <span>{cell.symbol}</span>
-      </button>
+      <PageNav page={page} />
 
-      <span className="tx-tb-sep" />
+      {page === "chart" && (
+        <>
+          <span className="tx-tb-sep" />
+          <ArrivalChip />
+          <button type="button" className="tx-tb-btn tx-symbol-btn" onClick={() => ui.openSearch()} title="Change symbol">
+            <Icons.search size={15} />
+            <span>{cell.symbol}</span>
+          </button>
 
-      <div className="tx-tb-group">
-        {/* Scrolls on its own on phones; the menus stay outside it so they aren't clipped. */}
-        <div className="tx-tb-intervals">
-          {FAVORITE_INTERVALS.map((value) => (
-            <button
-              type="button"
-              key={value}
-              className={`tx-tb-btn tx-interval ${cell.interval === value ? "is-active" : ""}`}
-              title={off(value) ? `${INTERVAL_META[value].title}: ${END_OF_DAY_INTRADAY_HINT}` : INTERVAL_META[value].title}
-              disabled={off(value)}
-              onClick={() => updateActiveCell({ interval: value })}
-            >
-              {INTERVAL_META[value].label}
-            </button>
-          ))}
-        </div>
-        <Dropdown
-          title="More intervals"
-          className={intervalIsMore ? "is-active" : ""}
-          trigger={
-            <>
-              {intervalIsMore ? INTERVAL_META[cell.interval].label : ""}
-              <Icons.chevronDown size={14} />
-            </>
-          }
-        >
-          {(close) =>
-            moreIntervals.map((meta) => (
-              <button
-                type="button"
-                key={meta.value}
-                className={`tx-menu-item ${cell.interval === meta.value ? "is-active" : ""}`}
-                disabled={off(meta.value)}
-                title={off(meta.value) ? END_OF_DAY_INTRADAY_HINT : undefined}
-                onClick={() => {
-                  updateActiveCell({ interval: meta.value });
-                  close();
-                }}
-              >
-                {meta.title}
-              </button>
-            ))
-          }
-        </Dropdown>
-      </div>
+          <span className="tx-tb-sep" />
 
-      {/* Phones: the toolbar wraps here into a second row (globals.css, "Phones"). */}
-      <span className="tx-tb-break" aria-hidden />
-      <span className="tx-tb-sep" />
-
-      {/* Chart controls: what the active chart draws and how the charts are laid out. */}
-      <div className="tx-tb-tools" role="group" aria-label="Chart">
-        <Dropdown
-          title="Chart type"
-          trigger={
-            <>
-              <Icons.candles size={17} />
-              <Icons.chevronDown size={13} />
-            </>
-          }
-        >
-          {(close) => (
-            <>
-              {CHART_TYPES.map((type) => (
+          <div className="tx-tb-group">
+            {/* Scrolls on its own on phones; the menus stay outside it so they aren't clipped. */}
+            <div className="tx-tb-intervals">
+              {FAVORITE_INTERVALS.map((value) => (
                 <button
                   type="button"
-                  key={type.value}
-                  className={`tx-menu-item ${cell.chartType === type.value ? "is-active" : ""}`}
-                  onClick={() => {
-                    updateActiveCell({ chartType: type.value });
-                    close();
-                  }}
+                  key={value}
+                  className={`tx-tb-btn tx-interval ${cell.interval === value ? "is-active" : ""}`}
+                  title={off(value) ? `${INTERVAL_META[value].title}: ${END_OF_DAY_INTRADAY_HINT}` : INTERVAL_META[value].title}
+                  disabled={off(value)}
+                  onClick={() => updateActiveCell({ interval: value })}
                 >
-                  <span className="tx-check">{cell.chartType === type.value && <Icons.check size={14} />}</span>
-                  {type.label}
+                  {INTERVAL_META[value].label}
                 </button>
               ))}
-              <div className="tx-menu-sep" />
-              <button type="button" className="tx-menu-item" onClick={() => updateActiveCell({ showVolume: !cell.showVolume })}>
-                <span className="tx-check">{cell.showVolume && <Icons.check size={14} />}</span>Volume
-              </button>
-              <button
-                type="button"
-                className="tx-menu-item"
-                onClick={() => updateActiveCell({ scaleMode: cell.scaleMode === "log" ? "linear" : "log" })}
-              >
-                <span className="tx-check">{cell.scaleMode === "log" && <Icons.check size={14} />}</span>Log scale
-              </button>
-            </>
-          )}
-        </Dropdown>
+            </div>
+            <Dropdown
+              title="More intervals"
+              className={intervalIsMore ? "is-active" : ""}
+              trigger={
+                <>
+                  {intervalIsMore ? INTERVAL_META[cell.interval].label : ""}
+                  <Icons.chevronDown size={14} />
+                </>
+              }
+            >
+              {(close) =>
+                moreIntervals.map((meta) => (
+                  <button
+                    type="button"
+                    key={meta.value}
+                    className={`tx-menu-item ${cell.interval === meta.value ? "is-active" : ""}`}
+                    disabled={off(meta.value)}
+                    title={off(meta.value) ? END_OF_DAY_INTRADAY_HINT : undefined}
+                    onClick={() => {
+                      updateActiveCell({ interval: meta.value });
+                      close();
+                    }}
+                  >
+                    {meta.title}
+                  </button>
+                ))
+              }
+            </Dropdown>
+          </div>
 
-        <button type="button" className="tx-tb-btn" onClick={() => ui.openIndicators()} title="Indicators (/)">
-          <Icons.indicators size={17} />
-          <span>Indicators</span>
-        </button>
+          {/* Phones: the toolbar wraps here into a second row (globals.css, "Phones"). */}
+          <span className="tx-tb-break" aria-hidden />
+          <span className="tx-tb-sep" />
 
-        <LayoutsMenu onDialog={onLayoutDialog} />
-      </div>
+          {/* Chart controls: what the active chart draws and how the charts are laid out. */}
+          <div className="tx-tb-tools" role="group" aria-label="Chart">
+            <Dropdown
+              title="Chart type"
+              trigger={
+                <>
+                  <Icons.candles size={17} />
+                  <Icons.chevronDown size={13} />
+                </>
+              }
+            >
+              {(close) => (
+                <>
+                  {CHART_TYPES.map((type) => (
+                    <button
+                      type="button"
+                      key={type.value}
+                      className={`tx-menu-item ${cell.chartType === type.value ? "is-active" : ""}`}
+                      onClick={() => {
+                        updateActiveCell({ chartType: type.value });
+                        close();
+                      }}
+                    >
+                      <span className="tx-check">{cell.chartType === type.value && <Icons.check size={14} />}</span>
+                      {type.label}
+                    </button>
+                  ))}
+                  <div className="tx-menu-sep" />
+                  <button type="button" className="tx-menu-item" onClick={() => updateActiveCell({ showVolume: !cell.showVolume })}>
+                    <span className="tx-check">{cell.showVolume && <Icons.check size={14} />}</span>Volume
+                  </button>
+                  <button
+                    type="button"
+                    className="tx-menu-item"
+                    onClick={() => updateActiveCell({ scaleMode: cell.scaleMode === "log" ? "linear" : "log" })}
+                  >
+                    <span className="tx-check">{cell.scaleMode === "log" && <Icons.check size={14} />}</span>Log scale
+                  </button>
+                </>
+              )}
+            </Dropdown>
+
+            <button type="button" className="tx-tb-btn" onClick={() => ui.openIndicators()} title="Indicators (/)">
+              <Icons.indicators size={17} />
+              <span>Indicators</span>
+            </button>
+
+            <LayoutsMenu onDialog={onLayoutDialog} />
+          </div>
+        </>
+      )}
 
       <span className="tx-tb-spacer" />
 
@@ -254,5 +268,58 @@ function HubDot({ usage }: { usage: ApiUsageResponse | null }) {
       </button>
       {open && <MarketDataDialog onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+const PAGE_ICONS: Record<AppPage, keyof typeof Icons> = { chart: "candles", portfolio: "star", trading: "ticket" };
+
+/** The three pages (#191): Chart, Portfolio, Trading (which reopens on its last section). Icons only on phones. */
+function PageNav({ page }: { page: AppPage }) {
+  const lastView = useTerminal((state) => state.screener.view);
+  return (
+    <nav className="tx-pagenav" aria-label="Pages">
+      {APP_PAGES.map((entry) => {
+        const Icon = Icons[PAGE_ICONS[entry.id]] as (props: { size?: number }) => React.ReactElement;
+        const href = entry.id === "trading" && lastView !== "value" ? hrefOf(lastView) : entry.href;
+        return (
+          <Link key={entry.id} href={href} className={`tx-pagenav-link ${page === entry.id ? "is-active" : ""}`} aria-current={page === entry.id ? "page" : undefined} title={entry.title}>
+            <Icon size={15} />
+            <span className="tx-pagenav-label">{entry.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
+ * On the Chart page, a stock opened from Trading or Portfolio: the way back, and (from
+ * Trading's setups) ‹ › through the list. The only trace of trade ideas on the chart.
+ */
+function ArrivalChip() {
+  const arrival = useArrival();
+  const ideas = useScreenerFeed((feed) => feed.ideas.size);
+  if (!arrival) return null;
+  const label = arrival.from === "trading" ? "Trading" : "Portfolio";
+  return (
+    <span className="tx-arrival" role="group" aria-label={`Opened from ${label}`}>
+      <button
+        type="button"
+        className="tx-tb-btn tx-arrival-back"
+        title={`Back to ${label}`}
+        onClick={() => {
+          clearArrival();
+          goTo(arrival.from === "trading" ? "/trading" : "/portfolio");
+        }}
+      >
+        ← {label}
+      </button>
+      {arrival.from === "trading" && ideas > 0 && (
+        <>
+          <IconButton size="sm" label="Previous idea ( [ )" icon={<Icons.chevronUp size={14} style={{ transform: "rotate(-90deg)" }} />} onClick={() => stepIdea(-1)} />
+          <IconButton size="sm" label="Next idea ( ] )" icon={<Icons.chevronUp size={14} style={{ transform: "rotate(90deg)" }} />} onClick={() => stepIdea(1)} />
+        </>
+      )}
+    </span>
   );
 }
