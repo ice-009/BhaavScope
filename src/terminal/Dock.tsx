@@ -18,7 +18,7 @@ import { useAlerts } from "@/client/alertsFeed";
 
 /** The dock's tabs: icon and tooltip. */
 const TAB_META: Record<DockTab, { icon: keyof typeof Icons; title: string }> = {
-  trade: { icon: "ticket", title: "Trade: today's plan ideas, your open positions and your journal" },
+  trade: { icon: "ticket", title: "Trade: today's plan ideas, your open positions, your own ideas and your journal" },
   flow: { icon: "trending", title: "Flow: intraday market activity and setups" },
   scan: { icon: "screener", title: "Scan: every screen's setups, Compare a list, and stocks at a new day high or low" },
   research: { icon: "patterns", title: "Research: the long-term Value screen, the Backtester and the Signal Lab" },
@@ -32,6 +32,7 @@ export const DOCK_VIEWS: Record<DockView, { label: string; icon: keyof typeof Ic
   plan: { label: "Today", icon: "target", keywords: "plan ideas setups take lots coach" },
   positions: { label: "Positions", icon: "ticket", keywords: "open trades paper replay holdings" },
   flow: { label: "Intraday", icon: "trending", keywords: "flow board strongest weakest" },
+  ideas: { label: "Ideas", icon: "star", keywords: "notebook thesis track scorecard watch" },
   journal: { label: "Journal", icon: "list", keywords: "closed trades coach review" },
   screener: { label: "Setups", icon: "screener", keywords: "explore screener ideas btst swing" },
   compare: { label: "Compare", icon: "list", keywords: "rank score list" },

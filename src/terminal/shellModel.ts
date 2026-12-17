@@ -134,11 +134,11 @@ export type DockTab = "trade" | "flow" | "scan" | "research";
  * (plan = Today, screener = Setups, flow = Intraday), so stored choices and
  * callers such as `updateScreener({ view: "screener" })` keep working.
  */
-export type DockView = "plan" | "positions" | "flow" | "journal" | "screener" | "compare" | "highlow" | "value" | "backtest" | "lab";
+export type DockView = "plan" | "positions" | "ideas" | "flow" | "journal" | "screener" | "compare" | "highlow" | "value" | "backtest" | "lab";
 
 /** The tabs and their sub-views, in order. */
 export const DOCK_TABS: ReadonlyArray<{ id: DockTab; label: string; views: readonly DockView[] }> = [
-  { id: "trade", label: "Trade", views: ["plan", "positions", "journal"] },
+  { id: "trade", label: "Trade", views: ["plan", "positions", "ideas", "journal"] },
   { id: "flow", label: "Flow", views: ["flow"] },
   { id: "scan", label: "Scan", views: ["screener", "compare", "highlow"] },
   { id: "research", label: "Research", views: ["value", "backtest", "lab"] },

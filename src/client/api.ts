@@ -6,6 +6,10 @@
 // call these; components should not call fetch() for /api themselves.
 
 import type {
+  IdeaCreateRequest,
+  IdeaDto,
+  IdeasResponse,
+  IdeaUpdateRequest,
   FlowBoardResponse, FlowReplayResponse, FlowSetupResponse, FlowPicksResponse,
   AiChatRequest,
   AiBriefResponse,
@@ -148,7 +152,7 @@ const withAsOf = (params: Record<string, string>): Record<string, string> => {
 export const api = {
   flowBoard: (instrument: string, signal: AbortSignal) => getJson<FlowBoardResponse>("/api/flow/board", { instrument }, signal),
   flowReplay: (day: string, at: number, instrument: string, signal: AbortSignal) => getJson<FlowReplayResponse>("/api/flow/replay", { day, at, instrument }, signal),
-  flowSetup: (symbol: string, at: number, instrument: string, signal: AbortSignal) => getJson<FlowSetupResponse>("/api/flow/setup", { symbol, at, instrument }, signal),
+  flowSetup: (symbol: string, at: number | undefined, instrument: string, signal: AbortSignal) => getJson<FlowSetupResponse>("/api/flow/setup", { symbol, at, instrument }, signal),
   flowPicks: (from: string, to: string, instrument: string, signal: AbortSignal) => getJson<FlowPicksResponse>("/api/flow/picks", { from, to, instrument }, signal),
   /** Candles for a chart; `older` asks daily-based intervals for the bars from `from` up to (not including) `to`, epoch ms. */
   chart: (symbol: string, interval: string, range: string, signal?: AbortSignal, older?: { from: number; to: number }) =>
@@ -205,6 +209,12 @@ export const api = {
   planGrades: () => getStatusJson<PlanGradesResponse>("/api/plan/grades", withAsOf({})),
 
   /** The trade journal: open trades with today's action, closed ones with the summary. */
+  /** The idea notebook (Trade › Ideas): your ideas with their scorecards. */
+  ideas: () => getJson<IdeasResponse>("/api/ideas"),
+  createIdea: (body: IdeaCreateRequest) => postJson<IdeaDto>("/api/ideas", body),
+  updateIdea: (id: string, body: IdeaUpdateRequest) => postJson<IdeaDto>(`/api/ideas/${encodeURIComponent(id)}`, body, "PATCH"),
+  deleteIdea: (id: string) => postJson<{ ok: boolean }>(`/api/ideas/${encodeURIComponent(id)}`, undefined, "DELETE"),
+
   /** Server-side alerts (issue #35): your rules and the newest that fired. Live only. */
   alerts: () => getJson<AlertsResponse>("/api/alerts"),
   createAlert: (body: AlertCreateRequest) => postJson<AlertRuleDto>("/api/alerts", body),

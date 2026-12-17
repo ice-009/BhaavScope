@@ -8,6 +8,8 @@ import { Glyph, IconButton, Pill, cx } from "./kit";
 import { Icons } from "./icons";
 import { usePrefs } from "./uiPrefs";
 import { addTradeAlerts } from "./Alerts";
+import { openIdeaDialog } from "@/client/ideas";
+import { liveHub } from "@/client/marketData";
 import { changedLevels, chartTradeSize, riskText, rrText, type ChartTrade } from "./chartTradeModel";
 import { clearChartTrade, resetChartTrade } from "./chartTradeStore";
 import "./chartTrade.css";
@@ -132,6 +134,7 @@ export function ChartTradeBar({ trade, box, picked, onPick, onNudge, lastClose, 
         <span className="tx-ctrade-acts">
           {changed && <IconButton size="sm" label="Back to the card's levels" icon={<Icons.reset size={14} />} onClick={resetChartTrade} />}
           <IconButton size="sm" label="Set alerts at entry, stop and target" icon={<Glyph.bell size={14} />} onClick={() => void setAlerts()} />
+          <IconButton size="sm" label="Save as an idea (tracked and scored, not traded)" icon={<Icons.star size={14} />} onClick={() => openIdeaDialog({ symbol: trade.symbol, side: trade.side === "long" ? "up" : "down", price: liveHub.getLatest(trade.symbol)?.ltp ?? trade.entry, entry: trade.entry, stop: trade.stop, target: trade.target, source: "chart" })} />
           <IconButton size="sm" label="Save as a drawing" icon={trade.side === "long" ? <Icons.long size={14} /> : <Icons.short size={14} />} onClick={onSaveDrawing} />
           <IconButton size="sm" label="Clear (Esc)" icon={<Glyph.close size={14} />} onClick={clearChartTrade} />
         </span>

@@ -1565,3 +1565,47 @@ export type AiReviewResponse =
   | { status: "off" }
   | { status: "capped"; usedToday: number; cap: number }
   | { status: "error"; error: string };
+
+// ── Idea notebook ─────────────────────────────────────────────────────────────
+
+/** One idea with its scorecard (src/core/ideas/score.ts); `score` is null when bars couldn't be read. */
+export interface IdeaDto {
+  id: string;
+  symbol: string;
+  side: import("@/core/ideas/score").IdeaSide;
+  thesis: string;
+  tag: string;
+  refPrice: number;
+  entry: number | null;
+  stop: number | null;
+  target: number | null;
+  source: string;
+  archived: boolean;
+  createdAt: string;
+  score: import("@/core/ideas/score").IdeaScore | null;
+}
+
+/** GET /api/ideas — every idea (open first, newest first) with scores and per-tag stats. */
+export type IdeasResponse =
+  | { status: "ready"; ideas: IdeaDto[]; stats: import("@/core/ideas/score").TagStats[]; note: string | null }
+  | { status: "error"; error: string };
+
+/** POST /api/ideas. `refPrice` is the price the client saw; the hub's live price wins when it has one. */
+export interface IdeaCreateRequest {
+  symbol: string;
+  side: import("@/core/ideas/score").IdeaSide;
+  thesis: string;
+  tag?: string;
+  refPrice: number;
+  entry?: number | null;
+  stop?: number | null;
+  target?: number | null;
+  source?: "chart" | "palette" | "manual";
+}
+
+/** PATCH /api/ideas/[id]. */
+export interface IdeaUpdateRequest {
+  thesis?: string;
+  tag?: string;
+  archived?: boolean;
+}

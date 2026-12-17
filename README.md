@@ -126,7 +126,7 @@ npm run db:setup            # creates the local SQLite database
 npm run dev
 ```
 
-> **Updating an existing install?** Run `npm install` and then `npm run db:setup` again after pulling. The daily plan's trade journal adds a `Trade` table to `dev.db`; `db:setup` (`prisma db push`) adds it without touching your account. Restart `npm run dev` afterwards.
+> **Updating an existing install?** Run `npm install` and then `npm run db:setup` again after pulling. New features add tables to `dev.db` (the trade journal's `Trade`, the idea notebook's `Idea`); `db:setup` (`prisma db push`) adds them without touching your account. Restart `npm run dev` afterwards.
 
 Open http://localhost:3000, create a local account (stored only in your `dev.db`) and sign in.
 

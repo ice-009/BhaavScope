@@ -1,0 +1,32 @@
+/* The idea notebook: Trade › Ideas (IdeasPanel.tsx) and the Save idea dialog (IdeaDialog.tsx). */
+
+.tx-ideas { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.tx-ideas-body { display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; padding: var(--sp-2) var(--sp-3) var(--sp-3); overflow: auto; }
+.tx-ideas-note { margin: 0; color: var(--warn); font-size: var(--fs-sm); }
+.tx-idea-symbol {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tx-idea-symbol:hover { color: var(--accent); }
+.tx-idea-thesis { max-width: 360px; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.tx-idea-tag { margin-left: var(--sp-1); }
+.tx-idea td small { display: block; color: var(--text-subtle); font-size: var(--fs-2xs); }
+.tx-idea.is-archived { opacity: 0.7; }
+.tx-idea .tone-pos { color: var(--pos); }
+.tx-idea .tone-neg { color: var(--neg); }
+.tx-ideas .is-num.tone-pos { color: var(--pos); }
+.tx-ideas .is-num.tone-neg { color: var(--neg); }
+.tx-idea-actions { white-space: nowrap; text-align: right; }
+
+.tx-idea-fields { display: flex; flex-direction: column; gap: var(--sp-3); }
+.tx-idea-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2); }
+.tx-idea-row > .tx-formfield { flex: 1 1 120px; }
+.tx-idea-levels > .tx-formfield { flex: 1 1 90px; }
+.tx-idea-note { margin: 0; color: var(--text-subtle); font-size: var(--fs-xs); }
+.tx-idea-error { margin: 0; color: var(--neg); font-size: var(--fs-sm); }
