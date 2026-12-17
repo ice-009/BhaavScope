@@ -35,11 +35,25 @@ export function quickDays(today: string): Array<{ label: string; day: string }> 
 }
 
 /** The Live pill's word and colour for the feed's state. */
-export function feedState(status: LiveStatus, endOfDay: boolean): { label: string; tone: Tone } {
+/** In market hours, a live stream with no price tick for this long is called quiet (the broker feed may have stalled). */
+export const QUIET_AFTER_MS = 60_000;
+
+/** "75s", "3m": how long the stream has been quiet. */
+export function quietText(quietMs: number): string {
+  const seconds = Math.floor(quietMs / 1000);
+  return seconds < 120 ? `${seconds}s` : `${Math.floor(seconds / 60)}m`;
+}
+
+/**
+ * The feed pill. `quietMs`: how long since the last price tick, counted only in
+ * market hours (0 otherwise) — a "live" stream that has gone quiet shows amber,
+ * so a frozen price never looks live.
+ */
+export function feedState(status: LiveStatus, endOfDay: boolean, quietMs = 0): { label: string; tone: Tone } {
   if (endOfDay) return { label: "End-of-day", tone: "accent" };
   switch (status) {
     case "live":
-      return { label: "Live", tone: "pos" };
+      return quietMs >= QUIET_AFTER_MS ? { label: `Quiet ${quietText(quietMs)}`, tone: "warn" } : { label: "Live", tone: "pos" };
     case "delayed":
       return { label: "Delayed", tone: "warn" };
     case "offline":
