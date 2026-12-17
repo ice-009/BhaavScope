@@ -87,9 +87,9 @@ jobs:
           node-version: 22
           cache: npm
       # npm compiles native modules with a binding.gyp (better-sqlite3 13) even when they ship
-      # prebuilt binaries; the Playwright image has no compiler, the other jobs' runners do.
+      # prebuilt binaries; the Playwright image has no compiler (and from 1.66 no Python for node-gyp), the other jobs' runners do.
       - name: Build tools for native modules
-        run: apt-get update && apt-get install -y --no-install-recommends make g++
+        run: apt-get update && apt-get install -y --no-install-recommends make g++ python3
       - run: npm ci
       - uses: actions/cache@v6
         with:
