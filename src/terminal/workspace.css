@@ -5,8 +5,8 @@
    section nav. Tokens only (kit/logic.test.ts). */
 
 /* ---------- The split ---------- */
-.tx-page { display: flex; flex: 1 1 60%; min-width: 0; min-height: 0; background: var(--surface); }
-.tx-page[hidden] { display: none; }
+.tx-pageview { display: flex; flex: 1 1 60%; min-width: 0; min-height: 0; background: var(--surface); }
+.tx-pageview[hidden] { display: none; }
 .tx-chartws { position: relative; display: flex; flex: 1 1 auto; gap: 1px; min-width: 0; min-height: 0; }
 .tx-root:not([data-page="chart"]) .tx-chartws { flex: 0 0 clamp(360px, 38%, 760px); }
 

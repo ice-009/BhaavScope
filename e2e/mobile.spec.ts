@@ -74,7 +74,7 @@ test.describe("phone (390 × 860)", () => {
 
     for (const name of PHONE_TABS) {
       await openDockTab(page, name);
-      const body = await expectOnScreen(page, ".tx-page");
+      const body = await expectOnScreen(page, ".tx-pageview");
       expect(body.width, `${name} takes the full width`).toBeGreaterThanOrEqual(389);
       expect(body.height, `${name} takes the height under the top bar`).toBeGreaterThan(600);
       await expect(page.getByTestId("chart-workspace"), `${name} has no chart beside it on a phone`).toBeHidden();
@@ -110,7 +110,7 @@ test.describe("tablet (820 × 1180)", () => {
     await openTerminal(page);
     await expectOnScreen(page, ".tx-avatar");
     await openDockTab(page, "Intraday");
-    await expectOnScreen(page, ".tx-page");
+    await expectOnScreen(page, ".tx-pageview");
     await expectOnScreen(page, ".tx-secnav-link.is-active");
     await expectNoSidewaysScroll(page);
 

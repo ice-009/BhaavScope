@@ -57,7 +57,7 @@ test("three pages; Trading's sections have URLs and a chart preview; Open in cha
   await expect(pages.getByRole("link", { name: "Chart" })).toHaveAttribute("aria-current", "page");
   // The Chart page is charts only: no dock, nothing about trades.
   await expect(page.locator(".tx-dock")).toHaveCount(0);
-  await expect(page.locator(".tx-page")).toBeHidden();
+  await expect(page.locator(".tx-pageview")).toBeHidden();
 
   // Trading opens on Today, its sections grouped in a side nav, the chart beside it.
   await openDockTab(page, "Today");
@@ -76,7 +76,7 @@ test("three pages; Trading's sections have URLs and a chart preview; Open in cha
 
   // Off to the chart and back: Trading reopens on Journal.
   await openChartPage(page);
-  await expect(page.locator(".tx-page")).toBeHidden();
+  await expect(page.locator(".tx-pageview")).toBeHidden();
   await pages.getByRole("link", { name: "Trading" }).click();
   await expect(page).toHaveURL(/\/trading\/journal$/);
 

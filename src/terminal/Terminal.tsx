@@ -216,7 +216,7 @@ function Workspace({ children }: { children?: ReactNode }) {
         <ReplayBar />
         <div className="tx-body">
           {/* Trading and Portfolio (empty on the Chart page). */}
-          <div className="tx-page" hidden={onChart}>
+          <div className="tx-pageview" hidden={onChart}>
             {children}
           </div>
           {/* The charts: always mounted here, so they keep their state across pages. */}
