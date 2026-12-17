@@ -7,8 +7,8 @@ import { chartCell, chartReady, expect, openTerminal, test } from "./fixtures";
 // dark OS (playwright.config.ts), so "System" starts out dark. Each test gets a
 // fresh browser context, so a theme picked here doesn't leak into other specs.
 
-const DARK = { frame: "rgb(11, 13, 16)", canvas: [15, 18, 22] };
-const LIGHT = { frame: "rgb(228, 226, 220)", canvas: [253, 252, 250] };
+const DARK = { frame: "rgb(42, 46, 57)", canvas: [19, 23, 34] };
+const LIGHT = { frame: "rgb(224, 227, 235)", canvas: [255, 255, 255] };
 
 const theme = (page: Page) => page.locator("html");
 const themeButton = (page: Page) => page.getByRole("button", { name: /^Theme:/ });
@@ -41,7 +41,7 @@ test("switch to light and back from the top bar, with the keyboard", async ({ pa
   await expect(themeButton(page)).toHaveAccessibleName("Theme: System");
   expect(await bodyBackground(page)).toBe(DARK.frame);
   expect(await canvasBackground(page)).toEqual(DARK.canvas);
-  const darkPos = await token(page, "--pos");
+  const darkText = await token(page, "--text");
 
   // Keyboard only: open, arrow to Light (a radio group picks as it moves), Enter closes.
   await themeButton(page).focus();
@@ -61,7 +61,7 @@ test("switch to light and back from the top bar, with the keyboard", async ({ pa
 
   // Tokens, page and the canvas all changed.
   expect(await bodyBackground(page)).toBe(LIGHT.frame);
-  expect(await token(page, "--pos")).not.toBe(darkPos);
+  expect(await token(page, "--text")).not.toBe(darkText);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("light");
   await expect.poll(() => canvasBackground(page)).toEqual(LIGHT.canvas);
 
