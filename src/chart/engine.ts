@@ -1,4 +1,4 @@
-import type { Anchor, ChartTradeOverlay, ChartType, Drawing, ExpectedMoveOverlay, LegendState, PaneLayout, ScaleMode, SupportLineOverlay, Tool, TradeLevel, TradePlanOverlay } from "@/chart/types";
+import type { Anchor, ChartTradeOverlay, ChartType, Drawing, ExpectedMoveOverlay, FlowZoneOverlay, LegendState, PaneLayout, ScaleMode, SupportLineOverlay, Tool, TradeLevel, TradePlanOverlay } from "@/chart/types";
 import { levelAt, moveLevel, nudgeLevel, rrBoxSpan, sameLevels, signedPct, tradeStats, type TradeLevels } from "./chartTrade";
 import type { Bar, IndicatorConfig } from "@/core/types";
 import { DARK_THEME, seriesColor, type ChartTheme } from "./theme";
@@ -192,6 +192,7 @@ export class ChartEngine {
   private lastBarTime: number | null = null;
   /** Support levels from the Value panel's Dip finder (issue #113): labelled horizontal lines, the nearest bolder. */
   private supportLines: SupportLineOverlay[] = [];
+  private flowZones: FlowZoneOverlay[] = [];
   /** Armed price alerts for this symbol: dashed lines with a bell label. */
   private alertLines: Array<{ price: number; label: string }> = [];
   /** Split/bonus ex-dates: small tags under the bar where prices before were adjusted. */
@@ -404,6 +405,24 @@ export class ChartEngine {
     if (same) return;
     this.supportLines = lines;
     this.invalidate();
+  }
+
+  /** Show (or clear, with []) a stock's Flow order blocks: a box each from its candle to the right edge. */
+  setFlowZones(zones: FlowZoneOverlay[]) {
+    const same =
+      zones.length === this.flowZones.length &&
+      zones.every((zone, i) => {
+        const shown = this.flowZones[i];
+        return zone.id === shown.id && zone.top === shown.top && zone.bottom === shown.bottom && zone.label === shown.label && zone.active === shown.active;
+      });
+    if (same) return;
+    this.flowZones = zones;
+    this.invalidate();
+  }
+
+  /** The Flow zones shown (not to be modified). */
+  getFlowZones(): readonly FlowZoneOverlay[] {
+    return this.flowZones;
   }
 
   /** The support levels shown (not to be modified). */
@@ -1268,6 +1287,7 @@ export class ChartEngine {
     this.frameAnnotations = { list: visibleAnnotations, coords: annotationCoords };
     this.drawOverlayFills(pane, from, to);
     this.drawExpectedMoveFills(pane);
+    this.drawFlowZoneFills(pane);
     this.drawSeries(pane, from, to);
     for (const config of this.indicatorConfigs) {
       if (config.hidden || INDICATORS[config.type].pane !== "overlay") continue;
@@ -1277,6 +1297,7 @@ export class ChartEngine {
     this.drawTradePlan(pane, annotationCoords.placed);
     this.drawExpectedMove(pane, annotationCoords.placed);
     this.drawSupportLines(pane, annotationCoords.placed);
+    this.drawFlowZoneLabels(pane, annotationCoords.placed);
     this.drawAlertLines(pane, annotationCoords.placed);
     this.drawChartTrade(pane, annotationCoords.placed);
     this.drawCorporateActions(pane, from, to);
@@ -1481,6 +1502,63 @@ export class ChartEngine {
       ctx.fill();
       ctx.fillStyle = color;
       ctx.fillText(line.label, rect[0] + 5, rect[1] + 8.5);
+    }
+    ctx.restore();
+  }
+
+  /** A Flow zone's box this frame (null when it is off screen or its candle isn't loaded). */
+  private flowZoneRect(pane: Pane, zone: FlowZoneOverlay): [number, number, number, number] | null {
+    if (!this.bars.length || zone.time < this.bars[0].time) return null;
+    const left = Math.max(0, this.indexToX(this.timeToIndex(zone.time)) - this.barSpacing / 2);
+    const top = Math.round(this.valueToY(pane, zone.top));
+    const bottom = Math.round(this.valueToY(pane, zone.bottom));
+    if (left >= this.plotWidth || bottom < pane.top || top > pane.top + pane.height) return null;
+    return [left, top, this.plotWidth, Math.max(top + 1, bottom)];
+  }
+
+  /** The Flow zones' boxes, under the candles: the active block stronger, with a dashed edge. */
+  private drawFlowZoneFills(pane: Pane) {
+    if (!this.flowZones.length) return;
+    const ctx = this.ctx;
+    ctx.save();
+    for (const zone of this.flowZones) {
+      const rect = this.flowZoneRect(pane, zone);
+      if (!rect) continue;
+      const color = zone.side === "bull" ? this.theme.up : this.theme.down;
+      const [x1, y1, x2, y2] = rect;
+      ctx.fillStyle = withAlpha(color, zone.active ? 0.16 : 0.08);
+      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.strokeStyle = withAlpha(color, zone.active ? 0.6 : 0.3);
+      ctx.lineWidth = 1;
+      ctx.setLineDash(zone.active ? [4, 3] : []);
+      ctx.strokeRect(Math.round(x1) + 0.5, y1 + 0.5, x2 - x1, y2 - y1);
+    }
+    ctx.restore();
+  }
+
+  /** Each Flow zone's label at the left of its box, skipped where it would overlap another label. */
+  private drawFlowZoneLabels(pane: Pane, placedRects: Array<[number, number, number, number]>) {
+    if (!this.flowZones.length) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.font = this.theme.font;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    const overlaps = (r: [number, number, number, number]) => placedRects.some(([x1, y1, x2, y2]) => r[0] < x2 && r[2] > x1 && r[1] < y2 && r[3] > y1);
+    for (const zone of this.flowZones) {
+      const box = this.flowZoneRect(pane, zone);
+      if (!box) continue;
+      const width = ctx.measureText(zone.label).width + 10;
+      const x = Math.min(Math.max(2, box[0] + 2), this.plotWidth - width - 2);
+      const rect: [number, number, number, number] = [x, box[1] - 17, x + width, box[1] - 1];
+      if (rect[1] < pane.top + 2 || overlaps(rect)) continue;
+      placedRects.push(rect);
+      ctx.fillStyle = withAlpha(this.theme.background, 0.88);
+      ctx.beginPath();
+      ctx.roundRect(rect[0], rect[1], width, 16, 3);
+      ctx.fill();
+      ctx.fillStyle = zone.side === "bull" ? this.theme.up : this.theme.down;
+      ctx.fillText(zone.label, rect[0] + 5, rect[1] + 8.5);
     }
     ctx.restore();
   }

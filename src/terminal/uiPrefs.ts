@@ -28,6 +28,8 @@ export interface UIPrefs {
   showMAs: boolean;
   /** Draw options-implied expected-move cones (and the results move) on charts of underlyings with options (issue #37). */
   showCones: boolean;
+  /** The chart's "Flow zones" overlay: today's order blocks on an intraday chart of a stock on the Flow board. */
+  showFlowZones: boolean;
   /** Position sizing (setup card): trading capital in ₹ and the most one trade may lose, % of capital. */
   capital: number;
   riskPct: number;
@@ -48,7 +50,7 @@ export interface UIPrefs {
 }
 
 const STORAGE_KEY = UI_PREFS_KEY;
-const DEFAULTS: UIPrefs = { hideDrawings: false, syncCrosshair: true, groupTools: {}, showPlans: true, showSupports: true, showCones: false, chartLevels: true, chartPatterns: false, showMAs: true, capital: 500_000, riskPct: 1, maxOpen: 5, maxLeverage: 4, corrSizing: false, maxCorrRisk: DEFAULT_CORRELATION_SETTINGS.maxCorrelatedRisk, corrThreshold: DEFAULT_CORRELATION_SETTINGS.threshold, valueCapital: 500_000, valueProfile: "balanced", theme: DEFAULT_THEME_CHOICE, flowInstrument: "cash" };
+const DEFAULTS: UIPrefs = { hideDrawings: false, syncCrosshair: true, groupTools: {}, showPlans: true, showSupports: true, showCones: false, showFlowZones: false, chartLevels: true, chartPatterns: false, showMAs: true, capital: 500_000, riskPct: 1, maxOpen: 5, maxLeverage: 4, corrSizing: false, maxCorrRisk: DEFAULT_CORRELATION_SETTINGS.maxCorrelatedRisk, corrThreshold: DEFAULT_CORRELATION_SETTINGS.threshold, valueCapital: 500_000, valueProfile: "balanced", theme: DEFAULT_THEME_CHOICE, flowInstrument: "cash" };
 
 let prefs: UIPrefs | null = null;
 const listeners = new Set<() => void>();
@@ -128,7 +130,7 @@ export function setSizing(patch: Partial<Pick<UIPrefs, "capital" | "riskPct" | "
 }
 
 /** Flip one of the chart's overlay switches (the Overlays menu, #160). */
-export function toggleChartOverlay(key: "chartLevels" | "chartPatterns" | "showMAs" | "showPlans" | "showSupports" | "showCones") {
+export function toggleChartOverlay(key: "chartLevels" | "chartPatterns" | "showMAs" | "showPlans" | "showSupports" | "showCones" | "showFlowZones") {
   setPrefs((current) => ({ ...current, [key]: !current[key] }));
 }
 
