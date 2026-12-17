@@ -1,5 +1,5 @@
 import { formatPrice } from "@/core/format";
-import { DAY_MS } from "@/core/market/session";
+import { DAY_MS, istParts } from "@/core/market/session";
 import type { ResultsEvent } from "@/core/market/results";
 import type { EntryKind } from "@/core/plan/instructions";
 import type { MarketState } from "@/core/plan/evidence";
@@ -23,6 +23,9 @@ import { escapeMarkdownV2 } from "./delivery";
 //                 scored result (only when there were any; "unproven" until the
 //                 research gate passes).
 //   Data health   the /health page's verdict and its worst issues.
+//   AI summary    (#166, only when the server has an Anthropic key and Claude
+//                 answered) 2–3 lines on top, written from these same pieces,
+//                 labelled AI with their as-of time and "Not advice".
 //
 // It never carries secrets: no keys, tokens, account ids or settings — only
 // market data and your own plan and trades.
@@ -120,6 +123,12 @@ export interface Brief {
   flow: string | null;
 }
 
+/** The AI summary (#166): Claude's lines on this brief and when the brief was built. */
+export interface BriefAiLines {
+  lines: string[];
+  asOf: number;
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 /** "Mon 7 Dec 2026" for a day key. */
@@ -198,10 +207,25 @@ const e = escapeMarkdownV2;
 const REASON_WORDS: Record<BriefReason, string> = { watchlist: "watchlist", plan: "in the plan", trade: "held" };
 const VERDICT_WORDS = { ok: "✅ Data is current", degraded: "⚠️ Something is stale or failing", down: "⛔ No market data" } as const;
 
-/** The brief as one Telegram message (MarkdownV2, concise). */
-export function briefTelegramText(brief: Brief): string {
+/** "08:45 IST". */
+export function istClock(at: number): string {
+  const minutes = istParts(at).minutes;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} IST`;
+}
+
+/** The label every AI text carries (#158). */
+export const aiLabel = (asOf: number) => `AI · from Tradex data as of ${istClock(asOf)} · Not advice`;
+
+/** The brief as one Telegram message (MarkdownV2, concise); the AI summary on top when there is one. */
+export function briefTelegramText(brief: Brief, ai?: BriefAiLines | null): string {
   const lines: string[] = [`☀️ *${e(`Tradex brief · ${briefDate(brief.day)}`)}*`];
   if (!brief.tradingDay) lines.push(e("Not a trading day."));
+
+  if (ai?.lines.length) {
+    lines.push("", `*${e("✦ AI summary")}*`);
+    for (const line of ai.lines) lines.push(e(line));
+    lines.push(`_${e(aiLabel(ai.asOf))}_`);
+  }
 
   lines.push("", `*${e("Plan")}*`);
   if (brief.plan.status === "missing") lines.push(e(brief.plan.reason));
@@ -250,11 +274,12 @@ export function briefTelegramText(brief: Brief): string {
   return lines.join("\n");
 }
 
-/** A one-line summary for a web push notification. */
-export function briefPushBody(brief: Brief): string {
+/** A one-line summary for a web push notification; the AI summary's first line after it when there is one. */
+export function briefPushBody(brief: Brief, ai?: BriefAiLines | null): string {
   const ideas = brief.plan.status === "ok" ? `${brief.plan.ideas.length + brief.plan.more} plan ideas` : "no sealed plan";
   const urgent = brief.trades.filter((trade) => trade.urgent).length;
   const trades = `${brief.trades.length} open trade${brief.trades.length === 1 ? "" : "s"}${urgent ? ` (${urgent} to act on)` : ""}`;
   const results = brief.results?.length ? ` · results: ${brief.results.map((result) => result.symbol).join(", ")}` : "";
-  return `${ideas} · ${trades}${results}`;
+  const counts = `${ideas} · ${trades}${results}`;
+  return ai?.lines.length ? `${counts}\n✦ AI (not advice): ${ai.lines[0]}` : counts;
 }

@@ -5,6 +5,7 @@ import {
   checkEntry,
   checkSize,
   checkStop,
+  coachFindings,
   coachReport,
   differenceInterval,
   meanInterval,
@@ -265,6 +266,14 @@ describe("the coach's report", () => {
     const giveBack = report.findings.find((entry) => entry.id === "give-back")!;
     // Best price 108 (+1.6R) between entry and exit; kept +0.8R.
     expect(giveBack.mean).toBeCloseTo(0.8, 1);
+  });
+
+  it("finds the same over any set of closed reviews (the AI review's date range, #166)", () => {
+    const { trades, bars } = journal(10, (i) => ({ exit: 104 + (i % 2 ? 0.1 : -0.1) }));
+    const report = coachReport(trades, bars, LATER);
+    const closed = report.reviews.filter((review) => review.status === "closed");
+    expect(coachFindings(closed)).toEqual(report.findings);
+    expect(coachFindings(closed.slice(0, 3)).find((entry) => entry.id === "winners-vs-plan")).toMatchObject({ n: 3, mean: null });
   });
 
   it("says when an effect could be chance", () => {
