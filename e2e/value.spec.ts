@@ -245,8 +245,8 @@ test("the tabs follow the keyboard, and ↑/↓ in a table move the open drawer 
   await openValue(page);
   await tab(page, "Overview").focus();
   await page.keyboard.press("ArrowRight");
-  await expect(tab(page, "Plan")).toBeFocused();
-  await expect(tab(page, "Plan")).toHaveAttribute("aria-selected", "true");
+  await expect(tab(page, "Holdings")).toBeFocused();
+  await expect(tab(page, "Holdings")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("End");
   await expect(tab(page, "Compare")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowRight");

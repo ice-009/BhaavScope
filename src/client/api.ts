@@ -6,6 +6,10 @@
 // call these; components should not call fetch() for /api themselves.
 
 import type {
+  HoldingCreateRequest,
+  HoldingDto,
+  HoldingsResponse,
+  HoldingUpdateRequest,
   IdeaCreateRequest,
   IdeaDto,
   IdeasResponse,
@@ -214,6 +218,12 @@ export const api = {
   createIdea: (body: IdeaCreateRequest) => postJson<IdeaDto>("/api/ideas", body),
   updateIdea: (id: string, body: IdeaUpdateRequest) => postJson<IdeaDto>(`/api/ideas/${encodeURIComponent(id)}`, body, "PATCH"),
   deleteIdea: (id: string) => postJson<{ ok: boolean }>(`/api/ideas/${encodeURIComponent(id)}`, undefined, "DELETE"),
+
+  /** Your holdings (Portfolio › Holdings): tracking only. */
+  holdings: () => getJson<HoldingsResponse>("/api/portfolio"),
+  createHolding: (body: HoldingCreateRequest) => postJson<HoldingDto>("/api/portfolio", body),
+  updateHolding: (id: string, body: HoldingUpdateRequest) => postJson<HoldingDto>(`/api/portfolio/${encodeURIComponent(id)}`, body, "PATCH"),
+  deleteHolding: (id: string) => postJson<{ ok: boolean }>(`/api/portfolio/${encodeURIComponent(id)}`, undefined, "DELETE"),
 
   /** Server-side alerts (issue #35): your rules and the newest that fired. Live only. */
   alerts: () => getJson<AlertsResponse>("/api/alerts"),

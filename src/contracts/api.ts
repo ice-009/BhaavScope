@@ -1609,3 +1609,26 @@ export interface IdeaUpdateRequest {
   tag?: string;
   archived?: boolean;
 }
+
+// ── Holdings (Portfolio › Holdings) ───────────────────────────────────────────
+
+/** One position you hold (tracking only: Tradex places no orders). */
+export type HoldingDto = import("@/core/portfolio/holdings").Holding & { createdAt: string; updatedAt: string };
+
+/** GET /api/portfolio — your holdings, largest cost first; prices come from the live feed in the browser. */
+export type HoldingsResponse = { status: "ready"; holdings: HoldingDto[] } | { status: "error"; error: string };
+
+/** POST /api/portfolio. A stock you already hold is added to its position at the weighted average price. */
+export interface HoldingCreateRequest {
+  symbol: string;
+  quantity: number;
+  avgBuyPrice: number;
+  notes?: string | null;
+}
+
+/** PATCH /api/portfolio/[id]: correct the quantity, the average price or the notes. */
+export interface HoldingUpdateRequest {
+  quantity?: number;
+  avgBuyPrice?: number;
+  notes?: string | null;
+}
