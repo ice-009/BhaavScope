@@ -7,4 +7,4 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** The /health page: hub connection, data freshness, budget, sockets, background jobs, recent errors, and why a number may be old. */
-export const GET = authed("Health", "Unable to read Tradex's health right now.", async () => NextResponse.json<HealthReport>(await healthReport()));
+export const GET = authed("Health", "Unable to read BhaavScope's health right now.", async () => NextResponse.json<HealthReport>(await healthReport()));

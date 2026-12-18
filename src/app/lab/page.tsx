@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LabCardsIndex } from "@/terminal/LabCards";
 
 export const metadata: Metadata = {
-  title: "Report cards · Tradex",
+  title: "Report cards · BhaavScope",
   description: "Every Signal Lab signal with its latest verdict: works, works in uptrends or downtrends only, no edge — after the multiple-testing correction.",
 };
 

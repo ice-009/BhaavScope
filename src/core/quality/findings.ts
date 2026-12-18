@@ -1,7 +1,7 @@
 // The Market Data Hub's data-quality checks (market-data-hub GET /v1/quality,
-// summed up in /v1/status `quality`) as Tradex shows and alerts them: the
+// summed up in /v1/status `quality`) as BhaavScope shows and alerts them: the
 // /health page's card and issues, the terminal's toasts and the server log.
-// The hub runs the checks after every evening import; Tradex only reads them.
+// The hub runs the checks after every evening import; BhaavScope only reads them.
 // Pure (shared by the server and the browser); src/contracts/api.ts re-exports the types.
 
 /** One data-quality finding from the hub's checks (missing sessions, wrong-date files, price outliers, …). */
@@ -16,7 +16,7 @@ export interface DataQualityFinding {
   date: string;
   /** A symbol, a dataset, "fo", "lots" or "calendar". */
   subject: string;
-  /** A symbol Tradex can chart, when the finding is about one. */
+  /** A symbol BhaavScope can chart, when the finding is about one. */
   symbol: string | null;
   severity: "problem" | "warning" | "info";
   message: string;
@@ -95,7 +95,7 @@ export interface HubQualityInput {
 
 export const findingKey = (finding: { check: string; date: string; subject: string }) => `${finding.check}|${finding.date}|${finding.subject}`;
 
-/** The hub's `quality` block for Tradex, or null when the hub doesn't report one. */
+/** The hub's `quality` block for BhaavScope, or null when the hub doesn't report one. */
 export function qualityReport(quality: HubQualityInput | null | undefined): DataQualityReport | null {
   if (!quality || typeof quality !== "object") return null;
   return {

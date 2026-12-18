@@ -6,7 +6,7 @@ import { DAY_MS } from "@/core/market/session";
 // put–call ratios, max pain, OI walls, the ATM straddle and implied volatility
 // (Black-76) for the near and next expiry, and a constant-30-day ATM IV.
 //
-// Tradex doesn't recompute any of it. This module turns a day into what the
+// BhaavScope doesn't recompute any of it. This module turns a day into what the
 // Options panel and the screener show (term structure, skew, the move the
 // straddle prices, levels against spot) and ranks iv30 against the year up to
 // that day. Everything here reads only the days it is given, and the callers
@@ -92,7 +92,7 @@ const FLAT_POINTS = 0.005;
 
 /**
  * The days known by the close of `through` (day key), oldest first, one per
- * day. The hub already answers only up to `to`; this is Tradex's own cut, so a
+ * day. The hub already answers only up to `to`; this is BhaavScope's own cut, so a
  * hub that sent later days (or a cache of a longer range) can't leak them.
  */
 export function throughDay<T extends { day: number }>(days: readonly T[], through: number): T[] {

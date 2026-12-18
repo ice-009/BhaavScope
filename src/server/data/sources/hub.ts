@@ -7,9 +7,9 @@ import { SourceSkip, type BaseInterval, type DataSource, type SourceQuote, type 
 import { DEFAULT_ADJUST, HUB_MAX_SYMBOLS, type HubCandle, type HubCandles, type HubClient, type HubQuote, type HubTimeframe } from "@/server/providers/hub/client";
 import type { HubStream } from "@/server/providers/hub/stream";
 
-// Market Data Hub (github.com/ice-009/market-data-hub): Tradex's market data —
+// Market Data Hub (github.com/ice-009/market-data-hub): BhaavScope's market data —
 // history, quotes and a live stream — from a separate service that owns the
-// broker connection, its request budget and the NSE files. Tradex makes no
+// broker connection, its request budget and the NSE files. BhaavScope makes no
 // broker or exchange calls of its own.
 //
 // It is a "broker" source: the broker's data, relayed. Candles are kept in the
@@ -59,7 +59,7 @@ export function toHubSymbol(symbol: string): string | null {
   return equity && TICKER.test(equity) ? equity : null;
 }
 
-/** Which hub timeframe serves a Tradex interval, and the bucket size to resample it to (null = as served). */
+/** Which hub timeframe serves a BhaavScope interval, and the bucket size to resample it to (null = as served). */
 const TIMEFRAMES: Partial<Record<BaseInterval, { tf: HubTimeframe; resampleMinutes: number | null }>> = {
   "1m": { tf: "1m", resampleMinutes: null },
   "3m": { tf: "1m", resampleMinutes: 3 },

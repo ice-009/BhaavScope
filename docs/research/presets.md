@@ -1,4 +1,4 @@
-# Tradex Charts — layout presets: research notes
+# BhaavScope Charts — layout presets: research notes
 
 Code: `src/terminal/presets.ts`. There used to be 14 presets; they were cut to **two**, for **stock futures held at least overnight** (NRML, no options, no intraday): BTST (1–3 sessions) and swing (15–20 sessions).
 

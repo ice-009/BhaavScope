@@ -3,12 +3,12 @@ import type { OptionDay, OptionLeg } from "@/core/options/summary";
 import { HubClient } from "@/server/providers/hub/client";
 
 // The Options panel's server side (issue #36) against a scripted Market Data
-// Hub: the real HubClient over a fake fetch, so the requests Tradex makes (and
+// Hub: the real HubClient over a fake fetch, so the requests BhaavScope makes (and
 // the hub's error answers) are exactly what goes over the wire.
 //
 //  - No look-ahead: an underlying's history and the day's cross-section as of a
 //    past day D come out the same from two hubs that differ only after D — one
-//    of which also ignores `to` and sends every later day anyway — and Tradex
+//    of which also ignores `to` and sends every later day anyway — and BhaavScope
 //    never asks for a day after D. A cross-section dated after D is refused.
 //  - A hub too old to have the endpoints (404), one with nothing stored yet
 //    (503 not_ready, not retried) and a day with nothing on or before it each

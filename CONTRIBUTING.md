@@ -1,4 +1,4 @@
-# Contributing to Tradex
+# Contributing to BhaavScope
 
 Please read and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -40,7 +40,7 @@ npm run e2e              # starts the stub hub (port 8797) and the app (port 310
 
 The app runs in a throwaway directory (`e2e/.run`) with its own `dev.db` and `.cache`, so your own account and caches are never touched. `E2E_PORT` and `STUB_HUB_PORT` change the ports.
 
-CI's `docker` job runs the real stack instead: `docker compose up` with no `.env` and no broker keys, so the hub is in end-of-day mode, with `e2e/nse-stub.mjs` standing in for NSE (`e2e/compose.no-broker.yaml`). `e2e/no-broker-smoke.mjs` then checks charts, quotes, the screener, a backtest and the plan through Tradex's API. To run it yourself: `COMPOSE_FILE=compose.yaml:e2e/compose.no-broker.yaml docker compose up -d --build`, then `SHORT_HISTORY=1 node e2e/no-broker-smoke.mjs http://127.0.0.1:3000`.
+CI's `docker` job runs the real stack instead: `docker compose up` with no `.env` and no broker keys, so the hub is in end-of-day mode, with `e2e/nse-stub.mjs` standing in for NSE (`e2e/compose.no-broker.yaml`). `e2e/no-broker-smoke.mjs` then checks charts, quotes, the screener, a backtest and the plan through BhaavScope's API. To run it yourself: `COMPOSE_FILE=compose.yaml:e2e/compose.no-broker.yaml docker compose up -d --build`, then `SHORT_HISTORY=1 node e2e/no-broker-smoke.mjs http://127.0.0.1:3000`.
 
 - `e2e/smoke.spec.ts`: sign in, open a chart, run a screen, run a backtest, open the plan.
 - `e2e/value.spec.ts`: the Value panel (#105) on a real screen (`/api/value` answered from `src/test/fixtures/valueScreen.json`): each tab, sorting, a strategy filter, the stock side panel and opening it on the chart, the syncing, unavailable, error and Time Machine states.
@@ -88,7 +88,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) first. The short version: each folder is
   - Keep `src/core` pure and add a `*.test.ts` next to what you change.
   - Engine code is tested with fake sources and a fake clock, never the network.
 - **Market data comes from the hub only:**
-  - Never call a broker or NSE from Tradex: add the data to the hub and read it through `src/server/providers/hub/client.ts`. `src/hubOnly.test.ts` fails otherwise.
+  - Never call a broker or NSE from BhaavScope: add the data to the hub and read it through `src/server/providers/hub/client.ts`. `src/hubOnly.test.ts` fails otherwise.
   - The hub keeps the broker's request budget for every app on it; pace background work with `budgetFor` (`src/server/providers/hub/budget.ts`).
 - **Styling:**
   - Use the design tokens in `src/app/globals.css` (`--surface-*`, `--text-*`, `--accent`, `--pos`, `--neg`, spacing `--sp-*`, type `--fs-*`).

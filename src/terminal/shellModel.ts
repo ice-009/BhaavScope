@@ -181,7 +181,7 @@ export function migrateLastViews(saved: unknown, current: DockView): Record<Dock
 }
 
 // ── Pages (#191) ─────────────────────────────────────────────────────────────
-// Tradex has three pages under one top bar: the Chart (`/`, pure charting), the
+// BhaavScope has three pages under one top bar: the Chart (`/`, pure charting), the
 // long-term Portfolio (`/portfolio`, the Value screens) and short-term Trading
 // (`/trading/...`, the plan, Flow, setups, positions, ideas, journal and the
 // evidence). The dock's sub-view ids (`DockView`) name Trading's sections, so

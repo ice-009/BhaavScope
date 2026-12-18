@@ -10,7 +10,7 @@ import { Button, Disclosure, EmptyState, InfoTip, Section } from "./kit";
 // Where server alerts and the 08:45 brief go (issue #35): your own Telegram
 // bot (token and chat id stored on the server, encrypted, never sent back to
 // the browser) and web push to the browsers that turn it on. Plus the
-// automatic plan alerts. Private to this install: Tradex never sends anyone
+// automatic plan alerts. Private to this install: BhaavScope never sends anyone
 // else your alerts or signals.
 
 type Busy = null | "save" | "test" | "push";
@@ -90,7 +90,7 @@ export function AlertSettingsPanel() {
   return (
     <section className="tx-side-sub tx-alert-settings" aria-label="Alert delivery">
       <Disclosure summary="Privacy and setup">
-        <strong>Private to this install.</strong> Tradex never sends your alerts, plan or signals to anyone else.
+        <strong>Private to this install.</strong> BhaavScope never sends your alerts, plan or signals to anyone else.
         <Section title="Telegram setup" variant="plain">Create a bot with @BotFather, send /start, and enter its token and your chat id. The token stays encrypted on this server.</Section>
       </Disclosure>
       <Section title="Telegram" variant="plain">
@@ -135,7 +135,7 @@ export function AlertSettingsPanel() {
       {!settings.push.available ? (
         <EmptyState compact title="Push is not configured" action={<InfoTip label="Configure web push">Generate VAPID keys with node scripts/vapid-keys.mjs and add them to .env. See README.</InfoTip>} />
       ) : !pushSupported() ? (
-        <EmptyState compact title="Push needs a supported browser" action={<InfoTip label="Push support">On iPhone or iPad, add Tradex to the Home Screen first.</InfoTip>} />
+        <EmptyState compact title="Push needs a supported browser" action={<InfoTip label="Push support">On iPhone or iPad, add BhaavScope to the Home Screen first.</InfoTip>} />
       ) : (
         <span className="tx-alert-buttons">
           <Button type="button" size="sm" disabled={busy !== null} onClick={() => void togglePush()}>

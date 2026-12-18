@@ -1,4 +1,4 @@
-# TradingView drawing-tool semantics (reference for Tradex Charts)
+# TradingView drawing-tool semantics (reference for BhaavScope Charts)
 
 ## Long / Short Position
 - https://www.tradingview.com/support/solutions/43000475660-how-to-use-long-and-short-position-drawing-tools/
@@ -9,7 +9,7 @@
 - Handles: entry (moves entry price/start time), target (price only), stop (price only), right edge (time extent).
 - The horizontal extent is the window in which the tool checks whether entry, then target or stop, was hit; closed
   P&L = target offset on TP, stop offset on SL; while open, last price is used ("Open P&L").
-  Tradex: entry assumed filled when a bar inside the window trades through the entry price; same-bar TP+SL counts as SL.
+  BhaavScope: entry assumed filled when a bar inside the window trades through the entry price; same-bar TP+SL counts as SL.
 
 ## Parallel Channel
 - https://in.tradingview.com/support/solutions/43000518117 (Parallel Channel)

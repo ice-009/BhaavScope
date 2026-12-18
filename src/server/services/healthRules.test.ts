@@ -31,7 +31,7 @@ describe("hub dataset freshness", () => {
     expect(hubDatasetHealth(meta("cashBhav"), { ...fresh, lastSession: "2026-11-18" }, { now: ist(19, 30), problems: [], warnings: [] }).state).toBe("ok");
   });
 
-  it("is stale when the hub's health check says so, with what that means in Tradex", () => {
+  it("is stale when the hub's health check says so, with what that means in BhaavScope", () => {
     const problem = "F&O bhavcopy is stale: last session stored 2026-11-17, missing 2026-11-18.";
     const health = hubDatasetHealth(meta("foBhav"), fresh, { now: ist(21, 0), problems: ["Cash bhavcopy is stale: …", problem], warnings: [] });
     expect(health.state).toBe("stale");
@@ -63,7 +63,7 @@ describe("hub dataset freshness", () => {
   });
 });
 
-describe("Tradex's own copies", () => {
+describe("BhaavScope's own copies", () => {
   const store = { phase: "done" as const, message: "", finishedAt: ist(16, 30), queued: 0, lastBar: dayKey("2026-11-17") };
 
   it("flags the daily-bar store when it is behind the hub", () => {
@@ -104,7 +104,7 @@ describe("jobs", () => {
     expect(jobs[1]).toMatchObject({ id: "hub-recovery", state: "running", progress: "last run: 40 calls, 119 bars", message: "63 repairs waiting" });
   });
 
-  it("describes Tradex's background work", () => {
+  it("describes BhaavScope's background work", () => {
     const jobs = tradexJobs({
       store: { phase: "history", message: "Reading daily bars", finishedAt: null, queued: 0, lastBar: null, done: 120, total: 239 },
       evidence: { computedAt: ist(9, 0), pending: null, error: { message: "boom", at: ist(9, 30) } },
@@ -195,15 +195,15 @@ describe("why a number may be old", () => {
       { severity: "problem", area: "data", text: "Data quality (missing session): F&O bhavcopy: nothing stored for Mon 16 Nov 2026, a session." },
       { severity: "warning", area: "data", text: "Data quality: 2 price outliers in the last 30 days; newest: ACME: -49.8% close to close." },
     ]);
-    // Without findings (an older Tradex view of the hub), the hub's summary still shows.
+    // Without findings (an older BhaavScope view of the hub), the hub's summary still shows.
     expect(assessHealth({ ...base, hub: { ...hub, warnings: ["Data quality: 1 problem…"] } }).issues).toEqual([{ severity: "warning", area: "hub", text: "Hub: Data quality: 1 problem…" }]);
   });
 
-  it("raises Tradex-side staleness and failed jobs", () => {
+  it("raises BhaavScope-side staleness and failed jobs", () => {
     const store = storeHealth({ phase: "done", message: "", finishedAt: 1, queued: 0, lastBar: dayKey("2026-11-13") }, "2026-11-17");
     const result = assessHealth({ ...base, datasets: [store], jobs: [{ id: "tradex-evidence", label: "Plan evidence", owner: "tradex", state: "failed", progress: null, message: "boom", updatedAt: 1 }] });
     expect(result.issues).toEqual([
-      { severity: "problem", area: "data", text: expect.stringMatching(/^Screener daily bars \(Tradex's copy\): Tradex holds bars through 13 Nov 2026/) },
+      { severity: "problem", area: "data", text: expect.stringMatching(/^Screener daily bars \(BhaavScope's copy\): BhaavScope holds bars through 13 Nov 2026/) },
       { severity: "warning", area: "jobs", text: "Plan evidence failed: boom." },
     ]);
   });

@@ -11,7 +11,7 @@
 //   /archives/equities/bhavcopy/pr/PRDDMMYY.zip                board meetings (results calendar)
 //   /content/fo/fo_mktlots.csv, /content/fo/fo_secban.csv     lot sizes, ban list
 // Prices are a seeded random walk per symbol (seed = the ticker), the same on
-// every run for a given date. Symbols: Tradex's own universe lists
+// every run for a given date. Symbols: BhaavScope's own universe lists
 // (data/universe: NIFTY 50/200 and the F&O list), read from STUB_UNIVERSE_DIR.
 //
 // Usage: node e2e/nse-stub.mjs   (STUB_NSE_PORT, default 8080; STUB_UNIVERSE_DIR, default ./data/universe)

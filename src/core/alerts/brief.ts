@@ -214,11 +214,11 @@ export function istClock(at: number): string {
 }
 
 /** The label every AI text carries (#158). */
-export const aiLabel = (asOf: number) => `AI · from Tradex data as of ${istClock(asOf)} · Not advice`;
+export const aiLabel = (asOf: number) => `AI · from BhaavScope data as of ${istClock(asOf)} · Not advice`;
 
 /** The brief as one Telegram message (MarkdownV2, concise); the AI summary on top when there is one. */
 export function briefTelegramText(brief: Brief, ai?: BriefAiLines | null): string {
-  const lines: string[] = [`☀️ *${e(`Tradex brief · ${briefDate(brief.day)}`)}*`];
+  const lines: string[] = [`☀️ *${e(`BhaavScope brief · ${briefDate(brief.day)}`)}*`];
   if (!brief.tradingDay) lines.push(e("Not a trading day."));
 
   if (ai?.lines.length) {
@@ -238,7 +238,7 @@ export function briefTelegramText(brief: Brief, ai?: BriefAiLines | null): strin
       const target = idea.target === null ? "" : ` · T ${formatPrice(idea.target)}`;
       lines.push(`${e(`${idea.rank}.`)} *${e(idea.symbol)}* ${e(`${ENTRY_WORDS[idea.entryKind]} ${formatPrice(idea.entry)} · SL ${formatPrice(idea.stop)}${target} · ${signed(idea.expectedR, 2)}R · ${idea.screenName}`)}`);
     }
-    if (plan.more) lines.push(e(`+${plan.more} more in Tradex.`));
+    if (plan.more) lines.push(e(`+${plan.more} more in BhaavScope.`));
   }
 
   lines.push("", `*${e("Open trades")}*`);

@@ -10,7 +10,7 @@ import { createECDH } from "node:crypto";
 
 const ecdh = createECDH("prime256v1");
 ecdh.generateKeys();
-console.log("# Web push (Tradex alerts). Keep these in .env; never commit them.");
+console.log("# Web push (BhaavScope alerts). Keep these in .env; never commit them.");
 console.log(`VAPID_PUBLIC_KEY=${ecdh.getPublicKey().toString("base64url")}`);
 console.log(`VAPID_PRIVATE_KEY=${ecdh.getPrivateKey().toString("base64url")}`);
 console.log("VAPID_SUBJECT=mailto:you@example.com");

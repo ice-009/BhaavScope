@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HubClient } from "./client";
 
-// The hub endpoints Tradex reads instead of fetching market data itself:
+// The hub endpoints BhaavScope reads instead of fetching market data itself:
 // batch candles, one F&O day, F&O membership ranges and futures contracts.
 // A scripted fetch stands in for the hub; no network.
 

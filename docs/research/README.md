@@ -1,4 +1,4 @@
-# Tradex Charts — research notes
+# BhaavScope Charts — research notes
 
 Sourced background for the chart's indicators, layout presets and drawing tools.
 Some notes were written for earlier versions of the app; where code paths or counts

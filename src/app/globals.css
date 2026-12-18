@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ============================================================
-   Tradex — design system
+   BhaavScope — design system
    Two themes for a dense trading terminal, picked by the data-theme
    attribute on <html> (set before first paint by the boot script in
    src/app/layout.tsx; the choice, incl. "system", lives in uiPrefs).

@@ -26,7 +26,7 @@ export const DEFAULT_THEME_CHOICE: ThemeChoice = "system";
 
 export const THEME_LABELS: Record<ThemeChoice, string> = { system: "System", light: "Light", dark: "Dark" };
 
-/** The media query "System" follows. No preference (or no matchMedia) means dark, Tradex's original look. */
+/** The media query "System" follows. No preference (or no matchMedia) means dark, BhaavScope's original look. */
 export const LIGHT_QUERY = "(prefers-color-scheme: light)";
 
 export function isThemeChoice(value: unknown): value is ThemeChoice {

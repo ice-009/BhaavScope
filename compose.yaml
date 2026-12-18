@@ -1,4 +1,4 @@
-# Tradex and its Market Data Hub, one command:
+# BhaavScope and its Market Data Hub, one command:
 #
 #   docker compose up -d          → http://localhost:3000 (first run builds both images)
 #   docker compose up -d --build  → after `git pull`, or to update the hub
@@ -6,17 +6,17 @@
 #   docker compose down           → stop (data stays in the volumes)
 #
 # Nothing has to be configured first. On first start the hub-key service creates
-# Tradex's hub key (read-only scopes) and Tradex generates its NEXTAUTH_SECRET;
+# BhaavScope's hub key (read-only scopes) and BhaavScope generates its NEXTAUTH_SECRET;
 # both are kept in volumes. Optional settings (port, broker login for real data)
 # are read from .env — see .env.example, section "Docker Compose".
 #
-# Signed release images instead of building Tradex here:
+# Signed release images instead of building BhaavScope here:
 #   docker compose -f compose.yaml -f compose.release.yaml up -d
 
 name: tradex
 
 services:
-  # One-shot: creates the hub API key Tradex uses, once. The key goes to the
+  # One-shot: creates the hub API key BhaavScope uses, once. The key goes to the
   # hub-key volume (readable only by the app user); it is never printed.
   hub-key:
     image: market-data-hub:${HUB_REF:-main}
@@ -25,7 +25,7 @@ services:
       # HUB_REF picks a branch, tag or commit.
       context: https://github.com/ice-009/market-data-hub.git#${HUB_REF:-main}
     pull_policy: never
-    user: root  # to hand the files it writes to the hub's and Tradex's user (uid 1000)
+    user: root  # to hand the files it writes to the hub's and BhaavScope's user (uid 1000)
     volumes:
       - hub-data:/data
       - hub-key:/keys
@@ -33,10 +33,10 @@ services:
     command:
       - |
         set -eu
-        if [ -s /keys/tradex ]; then echo "Tradex's hub key already exists."; exit 0; fi
+        if [ -s /keys/tradex ]; then echo "BhaavScope's hub key already exists."; exit 0; fi
         out=$$(node dist/cli.js keys create tradex --scopes history,live,fo)
         key=$$(printf '%s\n' "$$out" | grep -o 'mdh_[A-Za-z0-9_-]*' | head -n 1 || true)
-        if [ -z "$$key" ]; then echo "Could not create a hub key for Tradex." >&2; exit 1; fi
+        if [ -z "$$key" ]; then echo "Could not create a hub key for BhaavScope." >&2; exit 1; fi
         (umask 077 && printf '%s' "$$key" > /keys/tradex)
         chown -R node:node /data /keys/tradex
         printf '%s\n' "$$out" | head -n 1
@@ -64,7 +64,7 @@ services:
       HUB_LOG_LEVEL: ${HUB_LOG_LEVEL:-info}
     volumes:
       - hub-data:/data
-    # Not published on the host: only Tradex talks to it, over the compose
+    # Not published on the host: only BhaavScope talks to it, over the compose
     # network. Admin CLI: docker compose exec hub node dist/cli.js keys list
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
@@ -85,7 +85,7 @@ services:
       hub:
         condition: service_healthy
     environment:
-      # The address you open Tradex at (sign-in redirects go there).
+      # The address you open BhaavScope at (sign-in redirects go there).
       NEXTAUTH_URL: ${TRADEX_URL:-http://localhost:${TRADEX_PORT:-3000}}
       # Empty = generated on first start and kept in the tradex-data volume.
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-}
@@ -107,5 +107,5 @@ services:
 
 volumes:
   hub-data:     # the hub's SQLite database (candles, NSE datasets, API keys) and broker token
-  hub-key:      # Tradex's hub API key
-  tradex-data:  # Tradex's accounts database, candle cache and NEXTAUTH_SECRET
+  hub-key:      # BhaavScope's hub API key
+  tradex-data:  # BhaavScope's accounts database, candle cache and NEXTAUTH_SECRET

@@ -23,7 +23,7 @@ const DAILY_DIR = path.join(process.cwd(), ".cache", "screener", "daily");
 /** Fastest the screener's live quotes refresh, however much budget is left. */
 const MIN_LIVE_PACE_MS = 15 * 1000;
 
-export const HUB_REQUIRED = "Connect a Market Data Hub (HUB_URL and HUB_KEY in .env): Tradex gets its market data from it. See github.com/ice-009/market-data-hub.";
+export const HUB_REQUIRED = "Connect a Market Data Hub (HUB_URL and HUB_KEY in .env): BhaavScope gets its market data from it. See github.com/ice-009/market-data-hub.";
 
 const symbolFile = (symbol: string) => path.join(DAILY_DIR, `${encodeURIComponent(symbol)}.json`);
 type Row = [number, number, number, number, number, number, number | null];

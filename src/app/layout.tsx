@@ -6,10 +6,10 @@ import "./globals.css";
 import "@/terminal/kit/kit.css";
 
 export const metadata: Metadata = {
-  title: "Tradex Charts",
-  description: "Live charting for the Indian markets: streaming candles, indicators, drawing tools and multi-chart layouts on data from your Market Data Hub.",
+  title: "BhaavScope | NSE Stock Screener and Futures Backtesting",
+  description: "Screen NSE stocks, inspect charts and backtest stock futures strategies against NIFTY with Indian trading costs. Self-hosted research terminal.",
   // Added to the iPad / iPhone Home Screen it opens full-screen, like an app.
-  appleWebApp: { capable: true, title: "Tradex", statusBarStyle: "black" },
+  appleWebApp: { capable: true, title: "BhaavScope", statusBarStyle: "black" },
 };
 
 // iPad / Mac: browser chrome in the frame colour (--bg-2) of the OS's theme, and lay

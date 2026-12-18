@@ -11,7 +11,7 @@
 // floor(total × the fractions so far)), so rounding never loses a tranche, and
 // a position whose target affords at least one share gets it in tranche 1.
 //
-// Pure: day keys are UTC-midnight milliseconds of IST dates, as everywhere in Tradex.
+// Pure: day keys are UTC-midnight milliseconds of IST dates, as everywhere in BhaavScope.
 
 export const TRANCHE_FRACTIONS: readonly number[] = [0.4, 0.3, 0.3];
 

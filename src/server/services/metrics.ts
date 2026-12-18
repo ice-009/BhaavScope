@@ -24,7 +24,7 @@ export function metricFamilies(report: HealthReport): MetricFamily[] {
   const counts = log.counts();
   const memory = process.memoryUsage();
   const families: MetricFamily[] = [
-    gauge("tradex_build_info", "Tradex version and Node.js runtime (always 1).", 1, { version: tradex.version, node: tradex.node }),
+    gauge("tradex_build_info", "BhaavScope version and Node.js runtime (always 1).", 1, { version: tradex.version, node: tradex.node }),
     gauge("tradex_process_start_time_seconds", "When this server process started (unix seconds).", seconds(tradex.startedAt)),
     gauge("tradex_process_resident_memory_bytes", "Resident memory of the server process.", memory.rss),
     gauge("tradex_process_heap_used_bytes", "V8 heap in use.", memory.heapUsed),
@@ -38,7 +38,7 @@ export function metricFamilies(report: HealthReport): MetricFamily[] {
     gauge("tradex_hub_healthy", "The hub's own health check (absent when unknown).", hub.healthy),
     gauge("tradex_hub_problems", "Problems the hub reports.", hub.configured ? hub.problems.length : null),
     gauge("tradex_hub_warnings", "Warnings the hub reports.", hub.configured ? hub.warnings.length : null),
-    gauge("tradex_hub_status_checked_timestamp_seconds", "When Tradex last read the hub's /v1/status.", seconds(hub.checkedAt)),
+    gauge("tradex_hub_status_checked_timestamp_seconds", "When BhaavScope last read the hub's /v1/status.", seconds(hub.checkedAt)),
     gauge("tradex_hub_uptime_seconds", "The hub process's uptime.", hub.uptimeSec),
     gauge("tradex_hub_broker_connected", "The hub's broker login is connected.", report.broker.connected),
     gauge("tradex_hub_broker_owns_connection", "This hub process holds the broker connection.", report.broker.ownsConnection),
@@ -72,10 +72,10 @@ export function metricFamilies(report: HealthReport): MetricFamily[] {
   const stream = live.hubStream;
   if (stream) {
     families.push(
-      gauge("tradex_hub_stream_open", "Tradex's SSE connection to the hub's /v1/stream is open.", stream.open),
+      gauge("tradex_hub_stream_open", "BhaavScope's SSE connection to the hub's /v1/stream is open.", stream.open),
       family("tradex_hub_stream_connects_total", "Successful connections to the hub's stream.", "counter", [{ value: stream.connects }]),
       gauge("tradex_hub_stream_failures", "Failed connection attempts in a row.", stream.failures),
-      gauge("tradex_hub_stream_symbols", "Symbols Tradex streams from the hub.", stream.symbols),
+      gauge("tradex_hub_stream_symbols", "Symbols BhaavScope streams from the hub.", stream.symbols),
       gauge("tradex_hub_stream_last_heard_timestamp_seconds", "Last data or heartbeat from the hub's stream.", seconds(stream.lastHeardAt)),
     );
   }

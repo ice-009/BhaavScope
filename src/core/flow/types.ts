@@ -11,7 +11,7 @@
 //
 // Units: prices in ₹; moves and costs as fractions (0.012 = 1.2%); times are
 // epoch milliseconds (bar times = the bar's start, IST session); day keys are
-// UTC-midnight milliseconds of the IST trading date, as everywhere in Tradex.
+// UTC-midnight milliseconds of the IST trading date, as everywhere in BhaavScope.
 // A value the data can't support is null, never 0.
 
 import type { Bar } from "../types";

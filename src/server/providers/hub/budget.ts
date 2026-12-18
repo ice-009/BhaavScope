@@ -3,8 +3,8 @@ import "server-only";
 import { BROKER_PLANS, freshCaps, shareOfCaps, type PlanLimits, type Priority } from "@/core/ratelimit/budget";
 import { lastHubStatus } from "./index";
 
-// The broker request budget as Tradex's services see it. The Market Data Hub
-// makes every broker call and keeps the budget; Tradex only reads its counters
+// The broker request budget as BhaavScope's services see it. The Market Data Hub
+// makes every broker call and keeps the budget; BhaavScope only reads its counters
 // (GET /v1/status, cached in ./index.ts) to pace the screener's live quotes and
 // the Day High/Low sweep, so it never spends more than its share of the hub's day.
 

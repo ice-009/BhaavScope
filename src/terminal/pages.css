@@ -61,7 +61,7 @@
 .tx-page-rings { display: flex; flex-wrap: wrap; gap: var(--sp-4); }
 .tx-page-ring { display: flex; align-items: center; gap: var(--sp-2); }
 
-/* Health: broker → hub → Tradex → browsers, one node per link. */
+/* Health: broker → hub → BhaavScope → browsers, one node per link. */
 .tx-page-chain { position: relative; display: flex; flex-direction: column; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
 .tx-page-chain li { position: relative; display: grid; grid-template-columns: 14px 1fr; gap: 2px var(--sp-2); }
 .tx-page-chain li::before { content: ""; position: absolute; top: 14px; bottom: calc(-1 * var(--sp-3)); left: 6px; width: 1px; background: var(--border-strong); }

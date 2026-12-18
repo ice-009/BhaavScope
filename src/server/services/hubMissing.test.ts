@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-// Without HUB_URL / HUB_KEY Tradex has no market data of its own: the status
+// Without HUB_URL / HUB_KEY BhaavScope has no market data of its own: the status
 // routes say "Connect a Market Data Hub", charts get labelled sample candles,
 // and the screener's store reports what to set — no Fyers or NSE fallback, and
 // no request to anywhere.

@@ -1,5 +1,5 @@
-// Tradex service worker (issue #35): shows the server's alerts and the
-// morning brief as system notifications, sent by web push while Tradex is
+// BhaavScope service worker (issue #35): shows the server's alerts and the
+// morning brief as system notifications, sent by web push while BhaavScope is
 // closed. It caches nothing and handles no requests.
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -10,9 +10,9 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "Tradex", body: event.data ? event.data.text() : "" };
+    data = { title: "BhaavScope", body: event.data ? event.data.text() : "" };
   }
-  const title = typeof data.title === "string" && data.title ? data.title : "Tradex";
+  const title = typeof data.title === "string" && data.title ? data.title : "BhaavScope";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === "string" ? data.body : "",

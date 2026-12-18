@@ -1,4 +1,4 @@
-# Tradex Charts — indicator research notes
+# BhaavScope Charts — indicator research notes
 
 Implementation: `src/chart/indicators.ts` (31 indicators). Numerics follow TradingView's
 built-ins (Pine `ta.*`) where platforms differ, because that is what Indian traders compare

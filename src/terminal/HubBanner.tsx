@@ -10,7 +10,7 @@ import { adaptToEndOfDay } from "./store";
 const EOD_DISMISSED_KEY = "tradex.eodBannerDismissed";
 
 /**
- * "Connect a Market Data Hub": shown across the top while Tradex has no hub
+ * "Connect a Market Data Hub": shown across the top while BhaavScope has no hub
  * (HUB_URL / HUB_KEY not set) or can't reach it. Charts meanwhile show labelled
  * sample data; the screener, backtests and plan wait for real data.
  *
@@ -71,8 +71,8 @@ export function HubBanner() {
       <strong>{hub.configured ? "Market Data Hub unreachable" : "Connect a Market Data Hub"}</strong>
       <span>
         {hub.configured
-          ? `Tradex can't reach the hub at ${hub.url}${hub.error ? ` (${hub.error})` : ""}. Charts show sample data until it's back.`
-          : "Tradex gets all its market data from a hub. Set HUB_URL and HUB_KEY in .env and restart; until then charts show sample data."}{" "}
+          ? `BhaavScope can't reach the hub at ${hub.url}${hub.error ? ` (${hub.error})` : ""}. Charts show sample data until it's back.`
+          : "BhaavScope gets all its market data from a hub. Set HUB_URL and HUB_KEY in .env and restart; until then charts show sample data."}{" "}
         <a href={HUB_DOCS_URL} target="_blank" rel="noreferrer">
           How to run one
         </a>

@@ -172,7 +172,7 @@ describe("the 08:45 delivery", () => {
     expect(ai).toEqual({ lines: LINES, asOf: NOW });
     const text = briefTelegramText(BRIEF, ai);
     expect(text).toContain("*✦ AI summary*");
-    expect(text).toContain("_AI · from Tradex data as of 08:45 IST · Not advice_");
+    expect(text).toContain("_AI · from BhaavScope data as of 08:45 IST · Not advice_");
     expect(text.indexOf("AI summary")).toBeLessThan(text.indexOf("*Plan*"));
     expect(briefPushBody(BRIEF, ai)).toContain(`✦ AI (not advice): ${LINES[0]}`);
   });

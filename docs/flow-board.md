@@ -9,7 +9,7 @@ then it is a **watch list, no proven edge**), and every pick is logged and score
 
 Trades are taken in **cash** (default) or **futures**. No options.
 
-Plan and rationale: the "Tradex Flow Board — plan" doc. Types: `src/core/flow/types.ts`. HTTP:
+Plan and rationale: the "BhaavScope Flow Board — plan" doc. Types: `src/core/flow/types.ts`. HTTP:
 `src/contracts/api.ts` (Flow section). Every threshold below is a field of `FLOW_DEFAULTS`;
 changing one bumps `FLOW_ENGINE_VERSION`.
 
@@ -18,7 +18,7 @@ changing one bumps `FLOW_ENGINE_VERSION`.
 The hub stays the only Fyers connection. Standard-plan budget: 5 req/s, 50/min, 5,000/day, 50
 symbols per quote call, 100 socket symbols.
 
-| Hub endpoint | What Tradex gets |
+| Hub endpoint | What BhaavScope gets |
 | --- | --- |
 | `GET /v1/quotes?set=fo` | The latest minute snapshot for every F&O stock: `{ asOf, stale, quotes: [{ symbol, t, o, h, l, c (last), pc (prev close), v }] }`. The hub polls stocks not on the socket once a minute in session (~3 calls/min). |
 | `POST /v1/live/lease { owner, symbols, ttlSec }` | Puts up to `capacity − pinned` symbols on the live socket for `ttlSec`; answers `{ granted, denied, capacity, expiresAt }`. Re-posting renews. Fixed pins always win. A stock newly granted gets today's 1-minute bars backfilled with one history call. |
@@ -99,7 +99,7 @@ Sharpe ≥ 0.95 over all variants tried; still positive at 0.15% costs.
 
 ## The board screen and the popup (Flow UX, Dec 2026)
 
-Laid out after order-block.com's board, built with Tradex's own kit and tokens (their name,
+Laid out after order-block.com's board, built with BhaavScope's own kit and tokens (their name,
 images, wording and data are not used; the strength rule above is the one they publish). One
 screen, read top to bottom:
 
@@ -190,7 +190,7 @@ each quarter on new months only (`npm run flow:retest`; see "Quarterly re-test" 
 Futures ladders use underlying cash prices and stay in watch mode pending contract-price validation.
 The research gate for engine v1 is **inconclusive** (9 Dec 2026, [report](research/flow-gate-report.md)): only 11 sessions have every F&O stock's 5-minute bars, and on the 245 sessions with the available universe the picks lost 0.30R per trade after costs and did no better than a random entry. The board stays in watch mode.
 The setup popup sets a price alert at Z; it doesn't record trades (since the Flow UX rebuild,
-Dec 2026: Tradex is for tracking and ideas, not trading). Flow trades logged before then stay in
+Dec 2026: BhaavScope is for tracking and ideas, not trading). Flow trades logged before then stay in
 the journal (`Trade` with source "flow") and are tracked there as before. A note kept only in the
 browser before #131 is shown in the popup, read-only, with Remove.
 Alerts (`src/core/flow/alerts.ts`, pure; delivered by `services/flowAlerts.ts`): first board,

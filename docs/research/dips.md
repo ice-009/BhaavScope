@@ -1,6 +1,6 @@
 # Buying the dip, and big up-days (issue #113)
 
-**Question.** Should Tradex help buy stocks after a pullback to support ("buy the dip")? And should a stock that has just jumped 4–5% in a day be avoided because it's "inflated"?
+**Question.** Should BhaavScope help buy stocks after a pullback to support ("buy the dip")? And should a stock that has just jumped 4–5% in a day be avoided because it's "inflated"?
 
 **Verdict, price alone (2010–2026):**
 - **Dip-buying didn't beat random picks** in any form tested: a plain pullback, a touch of the rising 200-day average, a turn up off support on volume, a reclaim of the 20-day high. Falling knives lost money.

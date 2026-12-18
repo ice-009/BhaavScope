@@ -72,7 +72,7 @@ describe("composeBrief", () => {
 describe("briefTelegramText", () => {
   it("is concise MarkdownV2 with every reserved character escaped", () => {
     const text = briefTelegramText(composeBrief(fixture()));
-    expect(text).toContain("*Tradex brief · Mon 7 Dec 2026*");
+    expect(text).toContain("*BhaavScope brief · Mon 7 Dec 2026*");
     expect(text).toContain("*SBIN* buy\\-stop 812\\.50 · SL 790\\.00 · T 860\\.00 · \\+0\\.35R · Breakout");
     expect(text).toContain("❗ *ITC*");
     expect(text).toContain("IDEA, VEDL \\(in: VEDL · out: SAIL\\)");

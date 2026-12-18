@@ -62,7 +62,7 @@ export interface HubDatasetMeta {
   /** A trading day's NSE file (expected every session evening), or a reference file refreshed daily. */
   kind: "session" | "reference";
   usedBy: string;
-  /** What being old means in Tradex, given the date it holds. */
+  /** What being old means in BhaavScope, given the date it holds. */
   effect: (asOf: string | null) => string;
 }
 
@@ -100,7 +100,7 @@ function failedAttempt(entry: HubDataset | undefined): string | null {
 /**
  * One hub dataset's freshness. The hub's own health check decides "stale" (it
  * knows exchange holidays); this adds "waiting" — today's file isn't due until
- * the evening — and what each state means in Tradex.
+ * the evening — and what each state means in BhaavScope.
  */
 export function hubDatasetHealth(meta: HubDatasetMeta, entry: HubDataset | undefined, context: { now: number; problems: string[]; warnings: string[] }): DatasetHealth {
   const asOf = entry?.lastSession ?? entry?.tradeDate ?? null;
@@ -140,7 +140,7 @@ export function candleDatasets(candles: Array<{ tf: string; series: number; cand
   }));
 }
 
-// ------------------------------------------------------------------ Tradex's own caches
+// ------------------------------------------------------------------ BhaavScope's own caches
 
 export interface StoreState {
   phase: "idle" | "history" | "done" | "error";
@@ -151,16 +151,16 @@ export interface StoreState {
   lastBar: number | null;
 }
 
-/** The screener's daily-bar store (Tradex's copy of the hub's daily bars). `hubAsOf`: the cash bhavcopy's newest session. */
+/** The screener's daily-bar store (BhaavScope's copy of the hub's daily bars). `hubAsOf`: the cash bhavcopy's newest session. */
 export function storeHealth(store: StoreState, hubAsOf: string | null): DatasetHealth {
   const asOf = store.lastBar ? isoDay(store.lastBar) : null;
-  const base = { id: "tradex-daily", label: "Screener daily bars (Tradex's copy)", owner: "tradex" as const, asOf, updatedAt: store.finishedAt, detail: null, error: null, usedBy: "Screener, plan, backtests, trade journal" };
+  const base = { id: "tradex-daily", label: "Screener daily bars (BhaavScope's copy)", owner: "tradex" as const, asOf, updatedAt: store.finishedAt, detail: null, error: null, usedBy: "Screener, plan, backtests, trade journal" };
   if (store.phase === "error") return { ...base, state: "error", error: store.message, message: "Reading daily bars from the hub failed; the stored copy is used and it tries again in 30 s." };
   if (store.phase === "idle" && !asOf) return { ...base, state: "info", message: "Not read yet: it loads when the screener, plan or a backtest opens." };
-  if (store.queued > 0) return { ...base, state: "waiting", message: `The hub is downloading ${store.queued} symbol${store.queued === 1 ? "" : "s"}; Tradex asks again every 30 s.` };
+  if (store.queued > 0) return { ...base, state: "waiting", message: `The hub is downloading ${store.queued} symbol${store.queued === 1 ? "" : "s"}; BhaavScope asks again every 30 s.` };
   if (store.phase === "history") return { ...base, state: "waiting", message: store.message || "Reading daily bars from the hub." };
   if (asOf && hubAsOf && asOf < hubAsOf) {
-    return { ...base, state: "stale", message: `Tradex holds bars through ${dayLabel(asOf)}; the hub has ${dayLabel(hubAsOf)}. It re-reads the hub every 15 minutes while the screener or plan is open.` };
+    return { ...base, state: "stale", message: `BhaavScope holds bars through ${dayLabel(asOf)}; the hub has ${dayLabel(hubAsOf)}. It re-reads the hub every 15 minutes while the screener or plan is open.` };
   }
   return { ...base, state: "ok", message: null };
 }
@@ -168,18 +168,18 @@ export function storeHealth(store: StoreState, hubAsOf: string | null): DatasetH
 /** The screener's OI tag (held for 30 minutes). `hubAsOf`: the F&O bhavcopy's newest session. */
 export function oiTagHealth(oi: { day: number | null; fetchedAt: number | null; answered: boolean }, hubAsOf: string | null, now: number): DatasetHealth {
   const asOf = oi.day ? isoDay(oi.day) : null;
-  const base = { id: "tradex-oi", label: "Screener OI tag (Tradex's copy)", owner: "tradex" as const, asOf, updatedAt: oi.fetchedAt, detail: null, error: null, usedBy: "Screener's OI column" };
+  const base = { id: "tradex-oi", label: "Screener OI tag (BhaavScope's copy)", owner: "tradex" as const, asOf, updatedAt: oi.fetchedAt, detail: null, error: null, usedBy: "Screener's OI column" };
   if (!oi.fetchedAt) return { ...base, state: "info", message: "Not read yet: it loads when the screener opens." };
   if (!asOf) return { ...base, state: oi.answered ? "missing" : "error", message: oi.answered ? "The hub has no open interest stored." : "Reading open interest from the hub failed; it tries again in 5 minutes." };
   if (istParts(now).day - (oi.day ?? 0) > 7 * DAY_MS) return { ...base, state: "stale", message: `The newest OI is from ${dayLabel(asOf)}, over a week old: the screener hides the tag.` };
-  if (hubAsOf && asOf < hubAsOf) return { ...base, state: "stale", message: `Tradex holds ${dayLabel(asOf)}'s OI; the hub has ${dayLabel(hubAsOf)}. It re-reads every 30 minutes.` };
+  if (hubAsOf && asOf < hubAsOf) return { ...base, state: "stale", message: `BhaavScope holds ${dayLabel(asOf)}'s OI; the hub has ${dayLabel(hubAsOf)}. It re-reads every 30 minutes.` };
   return { ...base, state: "ok", message: null };
 }
 
 /** The plan's strategy evidence (recomputed once a day from the stored bars). */
 export function evidenceDataset(evidence: { through: number | null; computedAt: number | null; pending: { done: number; total: number } | null; error: { message: string } | null }): DatasetHealth {
   const asOf = evidence.through ? isoDay(evidence.through) : null;
-  const base = { id: "tradex-evidence", label: "Plan evidence (Tradex)", owner: "tradex" as const, asOf, updatedAt: evidence.computedAt, detail: null, error: evidence.error?.message ?? null, usedBy: "Plan tab: which screens pass in today's market" };
+  const base = { id: "tradex-evidence", label: "Plan evidence (BhaavScope)", owner: "tradex" as const, asOf, updatedAt: evidence.computedAt, detail: null, error: evidence.error?.message ?? null, usedBy: "Plan tab: which screens pass in today's market" };
   if (evidence.pending) return { ...base, state: "waiting", message: `Recomputing (${evidence.pending.done} / ${evidence.pending.total || "?"} sessions); the plan shows the previous table meanwhile.` };
   if (evidence.error && !evidence.computedAt) return { ...base, state: "error", message: "Computing the evidence failed; the Plan tab retries in a minute." };
   if (!evidence.computedAt) return { ...base, state: "info", message: "Not computed yet: it runs when the Plan tab opens." };
@@ -282,7 +282,7 @@ export interface AssessInput {
   quality?: DataQualityReport | null;
 }
 
-/** Share of the hub's daily broker budget after which Tradex's paced refreshes slow down noticeably. */
+/** Share of the hub's daily broker budget after which BhaavScope's paced refreshes slow down noticeably. */
 const BUDGET_WARN = 0.85;
 /** During the session, no tick to any open chart for this long is worth saying. */
 const QUIET_TICKS_MS = 2 * 60_000;
@@ -300,7 +300,7 @@ export function assessHealth(input: AssessInput): { verdict: HealthReport["verdi
     return { verdict: "down", issues };
   }
   if (!hub.reachable) {
-    add("problem", "hub", `Tradex can't reach the hub at ${hub.url}${hub.error ? ` (${hub.error})` : ""}. Charts fall back to sample data; the screener and plan keep the bars they already hold.`);
+    add("problem", "hub", `BhaavScope can't reach the hub at ${hub.url}${hub.error ? ` (${hub.error})` : ""}. Charts fall back to sample data; the screener and plan keep the bars they already hold.`);
   }
 
   if (hub.endOfDay) add("info", "hub", `End-of-day data (no broker connected). ${hub.modeNote ?? "Live quotes and intraday charts need a broker on the hub."}`);
@@ -316,7 +316,7 @@ export function assessHealth(input: AssessInput): { verdict: HealthReport["verdi
 
   const stream = live.hubStream;
   if (market.open && stream?.running && !stream.open && stream.failures > 0) {
-    add("problem", "live", `Tradex's live stream from the hub is down${stream.lastError ? ` (${stream.lastError})` : ""}; prices are polled every 15 s instead.`);
+    add("problem", "live", `BhaavScope's live stream from the hub is down${stream.lastError ? ` (${stream.lastError})` : ""}; prices are polled every 15 s instead.`);
   }
   if (market.open && live.market.subscribers > 0 && live.market.lastTickAt && now - live.market.lastTickAt > QUIET_TICKS_MS) {
     add("warning", "live", `No live price has arrived for ${duration(now - live.market.lastTickAt)} while the market is open.`);
@@ -327,7 +327,7 @@ export function assessHealth(input: AssessInput): { verdict: HealthReport["verdi
   }
 
   for (const dataset of input.datasets) {
-    // The hub's own problems already describe its datasets; add what only Tradex knows.
+    // The hub's own problems already describe its datasets; add what only BhaavScope knows.
     const hubSaid = dataset.owner === "hub" && (dataset.state === "stale" || dataset.state === "late" || dataset.state === "missing");
     if (hubSaid) continue;
     if (dataset.state === "stale") add("problem", "data", `${dataset.label}: ${dataset.message}`);

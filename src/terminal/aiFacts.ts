@@ -10,7 +10,7 @@ import type { SetupScore } from "@/core/screener/score";
 import { SCREEN_MAP, type ScreenDef, type ScreenerRow } from "@/core/screener/screens";
 import type { CheckItem, Tone } from "./kit";
 
-// "Explain this trade" (#161): each trade's own Tradex numbers as the compact
+// "Explain this trade" (#161): each trade's own BhaavScope numbers as the compact
 // JSON Claude sees (AiTradeFacts). Pure: one builder per place the ✦ button
 // sits (plan idea, open position, Flow setup sheet, trade setup card), tested
 // in aiFacts.test.ts. Only numbers the app already shows; never notes, names

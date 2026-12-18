@@ -11,9 +11,9 @@ Code: `src/chart/smc.ts` (detection), `src/chart/annotations.ts` (drawing), regi
 - premium, equilibrium and discount zones
 - strong and weak highs and lows
 
-That script is licensed CC BY-NC-SA, so **none of its code is used**. Tradex implements the concepts independently, using the rules below.
+That script is licensed CC BY-NC-SA, so **none of its code is used**. BhaavScope implements the concepts independently, using the rules below.
 
-## Detection rules (Tradex implementation)
+## Detection rules (BhaavScope implementation)
 
 | Element | Rule | Default |
 |---|---|---|
