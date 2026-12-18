@@ -79,8 +79,8 @@
 .tx-arrival-back.tx-tb-btn { height: 26px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-sm); }
 
 /* ---------- Work pages: a section nav and one section ---------- */
-.tx-workpage { display: flex; flex: 1; min-width: 0; min-height: 0; }
-.tx-workpage-body { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.tx-workpage { display: flex; flex: 1; gap: 4px; min-width: 0; min-height: 0; background: var(--bg-2); }
+.tx-workpage-body { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
 /* The panels were bottom-dock panels with their own height: here they fill the page. */
 .tx-workpage-body > * { flex: 1 1 auto; min-height: 0; height: auto !important; }
 .tx-workpage-body .tx-scr-resize { display: none; }
@@ -91,7 +91,7 @@
   flex-direction: column;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-2);
-  border-right: 1px solid var(--border);
+  background: var(--surface);
   overflow-y: auto;
 }
 .tx-secnav-group { display: flex; flex-direction: column; gap: 1px; }
@@ -117,9 +117,53 @@
 /* Narrow: the section nav is a strip that scrolls sideways above the section. */
 @media (max-width: 900px) {
   .tx-workpage { flex-direction: column; }
-  .tx-secnav { flex: 0 0 auto; flex-direction: row; gap: var(--sp-3); padding: var(--sp-1) var(--sp-2); border-right: 0; border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .tx-secnav { flex: 0 0 auto; flex-direction: row; gap: var(--sp-3); padding: var(--sp-1) var(--sp-2); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .tx-secnav::-webkit-scrollbar { display: none; }
   .tx-secnav-group { flex-direction: row; align-items: center; }
   .tx-secnav-head { display: none; }
   .tx-secnav-link { flex-shrink: 0; }
+}
+
+/* ---------- The range bar under the charts (RangeBar.tsx) ---------- */
+.tx-rangebar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 0 var(--sp-2);
+  background: var(--surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tx-rangebar::-webkit-scrollbar { display: none; }
+.tx-rangebar-ranges { display: flex; align-items: center; gap: 2px; }
+.tx-rangebar-btn {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  font: var(--fw-regular) var(--fs-md) var(--font-ui);
+  cursor: pointer;
+}
+.tx-rangebar-btn:hover:not(:disabled) { background: var(--surface-2); }
+.tx-rangebar-btn:disabled { opacity: 0.4; cursor: default; }
+.tx-rangebar-btn.is-on { color: var(--accent-text); }
+.tx-rangebar-spacer { flex: 1; }
+.tx-rangebar-clock { flex-shrink: 0; padding: 0 var(--sp-2); color: var(--text); font-size: var(--fs-md); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tx-rangebar-sep { flex-shrink: 0; width: 1px; height: 22px; margin: 0 var(--sp-1); background: var(--border); }
+@media (max-width: 640px) {
+  .tx-rangebar-clock, .tx-rangebar-sep { display: none; }
+}
+
+/* ---------- The top bar at laptop widths: icons before the app controls go off the edge ---------- */
+@media (max-width: 1400px) {
+  .tx-tb-tools .tx-tb-btn > span { display: none; }
+}
+@media (max-width: 1180px) {
+  .tx-pagenav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tx-pagenav-link { padding: 0 7px; }
 }

@@ -22,6 +22,7 @@ import { usePlanPolling } from "@/client/planFeed";
 import { useHighLowPolling } from "@/client/highLowFeed";
 import { SmcGuide } from "./SmcGuide";
 import { LayoutGuide } from "./LayoutGuide";
+import { RangeBar } from "./RangeBar";
 import { Watchlist } from "./Watchlist";
 import { clearChartTrade } from "./chartTradeStore";
 import { LAYOUTS, addToWatchlist, engines, getState, setTool, toggleWatchlist, updateActiveCell, updateCell, useTerminal } from "./store";
@@ -225,6 +226,7 @@ function Workspace({ children }: { children?: ReactNode }) {
             <div className="tx-center">
               {!onChart && <PreviewBar symbol={symbol} />}
               <ChartGrid layout={layout} cellCount={cellCount} activeCell={activeCell} />
+              {onChart && <RangeBar />}
               {onChart && <LayoutGuide />}
             </div>
             {onChart && watchlistOpen && <Watchlist />}

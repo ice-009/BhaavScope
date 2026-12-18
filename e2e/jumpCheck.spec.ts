@@ -48,19 +48,21 @@ test("a breakout shows a chip in the screener and the chart legend, and the Brea
 test("the chip uses the theme's tokens in light and dark", async ({ page }) => {
   await openDockTab(page, "Setups");
   await page.getByRole("tab", { name: /^15–30 days/ }).click();
-  const colours: Record<string, string> = {};
+  // TradingView's teal is the same in both themes: the chip must be painted from the theme's --pos token in each.
   for (const theme of ["dark", "light"] as const) {
-    colours[theme] = await page.evaluate((mode) => {
+    const [colour, token] = await page.evaluate((mode) => {
       document.documentElement.dataset.theme = mode;
       const probe = document.createElement("span");
       probe.className = "tx-jump is-positive";
       probe.textContent = "Breakout";
-      document.body.append(probe);
-      const colour = getComputedStyle(probe).color;
-      const token = getComputedStyle(document.documentElement).getPropertyValue("--pos").trim();
+      const reference = document.createElement("span");
+      reference.style.color = "var(--pos)";
+      document.body.append(probe, reference);
+      const result = [getComputedStyle(probe).color, getComputedStyle(reference).color];
       probe.remove();
-      return `${colour}|${token}`;
+      reference.remove();
+      return result;
     }, theme);
+    expect(colour, theme).toBe(token);
   }
-  expect(colours.dark).not.toBe(colours.light);
 });

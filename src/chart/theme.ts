@@ -11,7 +11,9 @@ export interface ChartTheme {
   textStrong: string;
   axisBorder: string;
   crosshair: string;
+  /** The crosshair's axis labels (dark in both themes, as on TradingView) and their text. */
   crosshairLabel: string;
+  crosshairText: string;
   up: string;
   down: string;
   upVolume: string;
@@ -20,7 +22,11 @@ export interface ChartTheme {
   areaTop: string;
   areaBottom: string;
   selection: string;
-  /** The last-price line and its axis tag (the theme accent, --accent), with the tag's text colour. */
+  /**
+   * The last-price line and its axis tag when the series has no direction (a line or area
+   * chart's first bar): otherwise they take the last bar's up / down colour, as on TradingView.
+   * With the tag's text colour.
+   */
   lastPrice: string;
   lastPriceText: string;
   /** Text on a solid up / down / series-coloured tag (price tags, position and range labels). */
@@ -46,76 +52,77 @@ export interface ChartTheme {
   font: string;
 }
 
-// Mirrors the design tokens in src/app/globals.css: the canvas is --bg, axis text is
-// --text-muted / --text, hairlines are --border, candles use --pos / --neg, the
-// last price is --accent. The grid is barely there (vertical lines fainter still)
-// and volume and session breaks are quiet, so price action and levels carry the
-// contrast (#160). theme.test.ts checks the shared values against globals.css for
-// both themes.
+// TradingView's chart look, on the design tokens in src/app/globals.css: the canvas is
+// --bg, hairlines are --border, candles use --pos / --neg (TradingView's teal and red),
+// the grid is a visible but quiet hairline grid, the crosshair is dashed grey with dark
+// labels, and the last price is tagged in the last bar's colour. theme.test.ts checks
+// the shared values against globals.css for both themes.
 export const DARK_THEME: ChartTheme = {
   scheme: "dark",
-  background: "#0f1216",
-  grid: "rgba(255, 255, 255, 0.03)",
-  gridVertical: "rgba(255, 255, 255, 0.018)",
-  text: "#8b929d",
-  textStrong: "#e2e5ea",
-  axisBorder: "#22262d",
-  crosshair: "rgba(160, 166, 176, 0.45)",
-  crosshairLabel: "#2c323c",
-  up: "#26a69a",
-  down: "#ef5350",
-  upVolume: "rgba(38, 166, 154, 0.22)",
-  downVolume: "rgba(239, 83, 80, 0.22)",
-  line: "#4c8dff",
-  areaTop: "rgba(76, 141, 255, 0.22)",
-  areaBottom: "rgba(76, 141, 255, 0.01)",
-  selection: "#4c8dff",
-  lastPrice: "#2563eb",
+  background: "#131722",
+  grid: "rgba(42, 46, 57, 0.6)",
+  gridVertical: "rgba(42, 46, 57, 0.45)",
+  text: "#b2b5be",
+  textStrong: "#d1d4dc",
+  axisBorder: "#2a2e39",
+  crosshair: "#9598a1",
+  crosshairLabel: "#363a45",
+  crosshairText: "#ffffff",
+  up: "#089981",
+  down: "#f23645",
+  upVolume: "rgba(8, 153, 129, 0.5)",
+  downVolume: "rgba(242, 54, 69, 0.5)",
+  line: "#2962ff",
+  areaTop: "rgba(41, 98, 255, 0.28)",
+  areaBottom: "rgba(41, 98, 255, 0.05)",
+  selection: "#2962ff",
+  lastPrice: "#2962ff",
   lastPriceText: "#ffffff",
   tagText: "#ffffff",
-  neutralTag: "#3a4256",
-  alert: "#f7a600",
+  neutralTag: "#434651",
+  alert: "#ff9800",
   alertText: "#1b1300",
   support: "#4fc3f7",
   supportText: "#04202e",
-  sessionBreak: "rgba(160, 166, 176, 0.16)",
+  sessionBreak: "rgba(149, 152, 161, 0.18)",
   corporateAction: "#b39ddb",
   paneLevel: "rgba(138, 147, 166, 0.35)",
   measure: "#2962ff",
   cone: "#8c9eff",
-  font: '11px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  font: '12px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif',
 };
 
-// The light chart is paper (--bg) with a recessive grid and crosshair. Candles use the
-// light --pos / --neg (≥ 4.5:1 on the canvas); everything that identifies a series goes
-// through seriesColor() below so it keeps ≥ 3:1 on white.
+// The light chart is white (--bg) with a light grey grid. Candles keep TradingView's
+// teal / red (≥ 3:1 on white); everything that identifies a series goes through
+// seriesColor() below so it keeps ≥ 3:1 on white.
 export const LIGHT_THEME: ChartTheme = {
   scheme: "light",
-  background: "#fdfcfa",
-  grid: "rgba(28, 31, 36, 0.05)",
-  gridVertical: "rgba(28, 31, 36, 0.03)",
-  text: "#5b616a",
-  textStrong: "#1c1f24",
-  axisBorder: "#dedbd3",
-  crosshair: "rgba(71, 77, 86, 0.45)",
-  crosshairLabel: "#e5e3dd",
-  up: "#007a68",
-  down: "#c62f37",
-  upVolume: "rgba(0, 122, 104, 0.16)",
-  downVolume: "rgba(198, 47, 55, 0.15)",
+  background: "#ffffff",
+  grid: "rgba(224, 227, 235, 0.8)",
+  gridVertical: "rgba(224, 227, 235, 0.6)",
+  text: "#131722",
+  textStrong: "#131722",
+  axisBorder: "#e0e3eb",
+  crosshair: "#9598a1",
+  crosshairLabel: "#131722",
+  crosshairText: "#ffffff",
+  up: "#089981",
+  down: "#f23645",
+  upVolume: "rgba(8, 153, 129, 0.5)",
+  downVolume: "rgba(242, 54, 69, 0.5)",
   line: "#2962ff",
-  areaTop: "rgba(41, 98, 255, 0.16)",
-  areaBottom: "rgba(41, 98, 255, 0.01)",
+  areaTop: "rgba(41, 98, 255, 0.28)",
+  areaBottom: "rgba(41, 98, 255, 0.05)",
   selection: "#2962ff",
-  lastPrice: "#2563eb",
+  lastPrice: "#2962ff",
   lastPriceText: "#ffffff",
   tagText: "#ffffff",
-  neutralTag: "#5a6270",
+  neutralTag: "#5d606b",
   alert: "#b06d00",
   alertText: "#ffffff",
   support: "#0277bd",
   supportText: "#ffffff",
-  sessionBreak: "rgba(71, 77, 86, 0.16)",
+  sessionBreak: "rgba(149, 152, 161, 0.2)",
   corporateAction: "#7a5cc0",
   paneLevel: "rgba(71, 77, 86, 0.4)",
   measure: "#2962ff",
@@ -129,7 +136,7 @@ const fontCache = new Map<string, ChartTheme>();
 
 /**
  * The theme with its text in `family` (the kit's UI font, read from --font-ui by
- * the page: next/font gives Inter a generated family name the canvas can't guess).
+ * the page, so the canvas and the UI always share one family).
  * The same object is returned for the same inputs, so `setTheme` doesn't repaint
  * for nothing. An empty family keeps the theme's own stack.
  */

@@ -34,7 +34,7 @@ import { Icons } from "./icons";
 import { useTerminalUI } from "./ui";
 import { SetupCard } from "./SetupCard";
 import { useScreenerFeed } from "@/client/screenerFeed";
-import { SymbolJumpChip } from "./JumpChip";
+import { SymbolLogo } from "./SymbolLogo";
 import { SymbolDetails } from "./SymbolDetails";
 import { useResultsSoon } from "./Dock";
 import { useArrival } from "./navigation";
@@ -250,7 +250,7 @@ export function Watchlist() {
         {panel === "setup" && quotes[activeSymbol] && <SetupQuote quote={quotes[activeSymbol]} />}
         {panel === "watchlist" && Object.values(quotes).some((quote) => quote.delayed) && <Pill title="Last stored quotes">EOD</Pill>}
         {panel === "watchlist" && <IconButton label="Add symbol" icon={<Icons.plus size={16} />} onClick={() => ui.openSearch({ mode: "watchlist" })} />}
-        <IconButton label="Close panel" icon={<Icons.x size={16} />} onClick={toggleWatchlist} />
+        <IconButton className="tx-side-closebtn" label="Close panel" icon={<Icons.x size={16} />} onClick={toggleWatchlist} />
       </>} />
       {panel === "watchlist" ? (
         <>
@@ -310,8 +310,7 @@ export function Watchlist() {
                 )}
                 <SymbolLogo symbol={symbol} />
                 <span className="tx-wl-symbol-text" title={symbol}>{symbol}</span>
-                {/* Setup counts are Trading's (#191): the Chart page's list shows prices only. */}
-                <SymbolJumpChip symbol={symbol} compact />
+                {/* Setup counts and breakout chips are Trading's (#191): the Chart page's list shows prices only, as TradingView's. */}
               </span>
               <span
                 key={quote?.seq ?? 0}
@@ -341,6 +340,12 @@ export function Watchlist() {
           <EmptyState title="Your list is empty" action={<Button onClick={() => ui.openSearch({ mode: "watchlist" })}>Add symbol</Button>} />
         )}
       </div>
+      {/* As on TradingView: the charted stock's price and day under the list. */}
+      {quotes[activeSymbol] && (
+        <div className="tx-wl-details">
+          <SymbolDetails symbol={activeSymbol} quote={quotes[activeSymbol]} />
+        </div>
+      )}
         </>
       ) : panel === "alerts" ? (
         <AlertsPanel />
@@ -533,11 +538,4 @@ function ListMenu() {
   );
 }
 
-/** A neutral letter mark (no third-party logos). */
-export function SymbolLogo({ symbol }: { symbol: string }) {
-  return (
-    <span className="tx-logo" aria-hidden>
-      {symbol.slice(0, 1)}
-    </span>
-  );
-}
+export { SymbolLogo };

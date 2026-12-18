@@ -71,11 +71,11 @@ export function useDockCounts() {
  * setup card and its day. Also the command palette's "Panels".
  */
 export const PANELS: Array<{ id: SidePanel; label: string; title: string; icon: keyof typeof Icons; keywords: string }> = [
-  { id: "watchlist", label: "Watchlist", title: "Watchlists", icon: "list", keywords: "lists symbols" },
-  { id: "market", label: "Market", title: "Market: movers, sectors and the results calendar", icon: "trending", keywords: "movers gainers losers sectors breadth results earnings" },
+  { id: "watchlist", label: "Watchlist", title: "Watchlist and details", icon: "watchlist", keywords: "lists symbols" },
+  { id: "alerts", label: "Alerts", title: "Alerts: price levels, % moves, plan and trade alerts (checked on the server)", icon: "alarm", keywords: "price level notify telegram push" },
+  { id: "market", label: "Market", title: "Hotlists: movers, sectors and the results calendar", icon: "flame", keywords: "movers gainers losers sectors breadth results earnings hotlists" },
   { id: "options", label: "Options", title: "Options: implied volatility, skew, put–call ratio, max pain and the move the straddle prices (NSE F&O archive)", icon: "options", keywords: "iv implied volatility pcr max pain straddle" },
-  { id: "alerts", label: "Alerts", title: "Alerts: price levels, % moves, plan and trade alerts (checked on the server)", icon: "bell", keywords: "price level notify telegram push" },
-  { id: "setup", label: "Details", title: "Details: the charted stock's day, and its setup when you opened it from Trading", icon: "target", keywords: "details setup day range" },
+  { id: "setup", label: "Details", title: "Details: the charted stock's day, and its setup when you opened it from Trading", icon: "info", keywords: "details setup day range" },
 ];
 
 /** How many of your stocks (the open list and the screener's ideas) report results within three days. */
@@ -118,7 +118,7 @@ export function WidgetBar() {
             aria-pressed={open && panel === entry.id}
             onClick={() => openSidePanel(entry.id)}
           >
-            <Icon size={19} />
+            <Icon size={22} />
             {entry.id === "alerts" && (firedAlerts > 0 || armedAlerts > 0) && (
               <span className={`tx-widget-badge ${firedAlerts ? "is-fired" : "is-muted"}`} title={`${armedAlerts} armed · ${firedAlerts} fired today`}>
                 {firedAlerts || armedAlerts}

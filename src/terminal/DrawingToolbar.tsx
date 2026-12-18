@@ -113,7 +113,7 @@ export function DrawingToolbar() {
                     setTool(shown);
                   }}
                 >
-                  <ToolIcon tool={shown} size={19} />
+                  <ToolIcon tool={shown} size={22} />
                 </button>
                 {multi && (
                   <button
@@ -162,7 +162,7 @@ export function DrawingToolbar() {
           disabled={!history.undo}
           onClick={() => undoDrawings(symbol)}
         >
-          <Icons.undo size={18} />
+          <Icons.undo size={20} />
         </button>
         <button
           type="button"
@@ -172,7 +172,7 @@ export function DrawingToolbar() {
           disabled={!history.redo}
           onClick={() => redoDrawings(symbol)}
         >
-          <Icons.redo size={18} />
+          <Icons.redo size={20} />
         </button>
         <button
           type="button"
@@ -182,7 +182,7 @@ export function DrawingToolbar() {
           aria-pressed={magnet}
           onClick={toggleMagnet}
         >
-          <Icons.magnet size={19} />
+          <Icons.magnet size={21} />
         </button>
         <button
           type="button"
@@ -192,7 +192,7 @@ export function DrawingToolbar() {
           disabled={!count && !hideAll}
           onClick={toggleVisibility}
         >
-          {hideAll || hiddenCount ? <Icons.eyeOff size={19} /> : <Icons.eye size={19} />}
+          {hideAll || hiddenCount ? <Icons.eyeOff size={21} /> : <Icons.eye size={21} />}
         </button>
         <button
           type="button"
@@ -204,7 +204,7 @@ export function DrawingToolbar() {
             if (window.confirm(`Remove all ${count} drawing${count === 1 ? "" : "s"} on ${symbol}?`)) commitDrawings(symbol, []);
           }}
         >
-          <Icons.trash size={19} />
+          <Icons.trash size={21} />
         </button>
       </div>
     </nav>

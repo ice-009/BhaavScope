@@ -116,7 +116,7 @@ test.describe("tablet (820 × 1180)", () => {
 
     // On the Chart page the watchlist opens as a drawer under the top bar, over the chart.
     await openChartPage(page);
-    await page.getByTitle("Watchlists", { exact: true }).click();
+    await page.getByRole("button", { name: "Watchlist panel" }).click();
     const drawer = await expectOnScreen(page, ".tx-side");
     const bar = (await page.locator(".tx-topbar").boundingBox())!;
     expect(drawer.y).toBeGreaterThanOrEqual(bar.y + bar.height);
