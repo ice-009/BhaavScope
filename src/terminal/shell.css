@@ -203,13 +203,51 @@
   .tx-replaypill.tone-pos .tx-replaypill-dot, .tx-replaypop { animation: none; }
 }
 
-/* ---------- Watchlist: the charted stock under the list (as on TradingView) ---------- */
-.tx-wl-details { flex: 0 1 auto; max-height: 48%; overflow-y: auto; border-top: 4px solid var(--bg-2); }
-.tx-wl-details .tx-symcard { border-top: 0; padding-top: 0; }
-.tx-quote-headline { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3) var(--sp-3) var(--sp-2); }
-.tx-quote-symbol { color: var(--text); font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
-.tx-quote-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); font-variant-numeric: tabular-nums; }
-.tx-quote-price strong { color: var(--text); font-size: var(--fs-3xl); font-weight: var(--fw-semibold); }
-.tx-quote-ccy { color: var(--text-subtle); font-size: var(--fs-xs); }
-.tx-quote-price .tx-tone { font-size: var(--fs-lg); }
-.tx-quote-note { color: var(--text-subtle); font-size: var(--fs-xs); }
+/* ---------- The watchlist, as TradingView's: a plain list, the charted stock's details under it ---------- */
+.tx-side .tx-side-head .tx-panel-head-row { min-height: 46px; }
+.tx-side .tx-list-btn { font-size: var(--fs-xl); font-weight: var(--fw-semibold); }
+.tx-side .tx-list-btn:hover { background: var(--surface-2); }
+.tx-side .tx-wl-cols { height: 30px; border-bottom: 0; color: var(--text-subtle); font-size: var(--fs-sm); font-weight: var(--fw-regular); }
+.tx-side .tx-wl-row { height: 30px; }
+.tx-side .tx-wl-row:hover { background: var(--surface-2); }
+.tx-side .tx-wl-symbol { font-weight: var(--fw-medium); }
+.tx-side .tx-wl-num { font-size: var(--fs-md); }
+/* The close button is for the drawer (narrow windows); the rail's icon closes the panel otherwise. */
+@media (min-width: 1101px) {
+  .tx-side .tx-side-closebtn { display: none; }
+}
+
+.tx-wl-details { flex: 0 1 auto; max-height: 50%; overflow-y: auto; border-top: 1px solid var(--border); }
+.tx-sd { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3) var(--sp-3) var(--sp-4); border-top: 0; }
+.tx-sd-head { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.tx-sd-title { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.tx-sd-title strong { color: var(--text); font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.tx-sd-title span { overflow: hidden; color: var(--text-subtle); font-size: var(--fs-sm); white-space: nowrap; text-overflow: ellipsis; }
+.tx-sd-type { flex: none; padding: 1px var(--sp-1); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-xs); text-transform: capitalize; }
+.tx-sd-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); font-variant-numeric: tabular-nums; }
+.tx-sd-price strong { color: var(--text); font-size: 28px; font-weight: var(--fw-semibold); line-height: 1.1; }
+.tx-sd-ccy { margin-left: -4px; color: var(--text-subtle); font-size: var(--fs-xs); align-self: flex-start; }
+.tx-sd-price .tx-tone { font-size: var(--fs-lg); font-weight: var(--fw-medium); }
+.tx-sd-status { display: flex; align-items: center; gap: 6px; margin-top: calc(-1 * var(--sp-2)); color: var(--text-subtle); font-size: var(--fs-sm); }
+.tx-sd-dot { width: 7px; height: 7px; border-radius: var(--r-full); background: var(--text-subtle); }
+.tx-sd-status.is-open .tx-sd-dot { background: var(--pos); }
+.tx-sd-status.is-open { color: var(--pos); }
+
+.tx-sd-range { display: flex; flex-direction: column; gap: 6px; }
+.tx-sd-range-track { position: relative; height: 4px; border-radius: var(--r-full); background: var(--surface-3); }
+.tx-sd-range-fill { height: 100%; border-radius: var(--r-full); background: var(--text-subtle); }
+.tx-sd-range-marker { position: absolute; top: -4px; width: 3px; height: 12px; margin-left: -1.5px; border-radius: var(--r-xs); background: var(--text); }
+.tx-sd-range-labels { display: flex; justify-content: space-between; gap: var(--sp-2); color: var(--text); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.tx-sd-range-labels span:nth-child(2) { color: var(--text-subtle); }
+
+.tx-sd-heading { margin: var(--sp-2) 0 0; color: var(--text); font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.tx-sd-perf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); }
+.tx-sd-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-2) var(--sp-1); border-radius: var(--r-md); background: var(--surface-2); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.tx-sd-tile strong { font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.tx-sd-tile span { color: var(--text-subtle); font-size: var(--fs-xs); }
+.tx-sd-tile.is-up { background: var(--pos-soft); color: var(--pos); }
+.tx-sd-tile.is-down { background: var(--neg-soft); color: var(--neg); }
+.tx-sd-stats { display: flex; flex-direction: column; margin: 0; }
+.tx-sd-stats > div { display: flex; justify-content: space-between; gap: var(--sp-2); padding: 6px 0; border-bottom: 1px solid var(--border-subtle); font-size: var(--fs-md); }
+.tx-sd-stats dt { color: var(--text-subtle); }
+.tx-sd-stats dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }

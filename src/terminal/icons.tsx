@@ -12,7 +12,7 @@ function Svg({ size = 18, children, ...props }: IconProps & { children: ReactNod
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.6}
+      strokeWidth={1.35}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -401,6 +401,23 @@ export const Icons = {
     <Svg {...p}>
       <path d="M3 16l5-6 4 3 4-7 5 4" />
       <path d="M3 16l5-6 4 3 4-7 5 4V20H3z" fill="currentColor" fillOpacity={0.25} stroke="none" />
+    </Svg>
+  ),
+  flame: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-2.7 1.6-4.6 3.2-6.2.3 1.5 1 2.6 2.2 3.3C10.6 8.6 11.7 5.6 14 3c.4 3 1.9 4.8 3.1 6.4 1 1.4 1.4 2.8 1.4 4.6C18.5 18.4 15.9 21 12 21z" />
+    </Svg>
+  ),
+  info: (p: IconProps) => (
+    <Svg {...p}>
+      <circle cx={12} cy={12} r={8.5} />
+      <path d="M12 11v5.5M12 7.6v.1" />
+    </Svg>
+  ),
+  watchlist: (p: IconProps) => (
+    <Svg {...p}>
+      <rect x={3.5} y={4.5} width={17} height={15} rx={2} />
+      <path d="M7 9h10M7 12.5h10M7 16h6" />
     </Svg>
   ),
   alarm: (p: IconProps) => (

@@ -1154,17 +1154,16 @@ select.tx-input option { background: var(--surface-2); color: var(--text); }
 .tx-logo {
   display: inline-grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
   border-radius: var(--r-full);
   background: var(--logo, var(--surface-3));
-  color: color-mix(in srgb, var(--contrast-ink) 86%, transparent);
+  color: var(--text-on-accent);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
 }
-/* Light: the same hue as a pastel, so the letter stays dark-on-light. */
-:root[data-theme="light"] .tx-logo { background: color-mix(in srgb, var(--logo, var(--surface-3)) 24%, var(--surface-raised)); }
+.tx-logo.is-lg { width: 32px; height: 32px; font-size: var(--fs-md); }
 .tx-wl-setup {
   display: inline-grid;
   place-items: center;
