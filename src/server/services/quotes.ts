@@ -12,7 +12,7 @@ import { planLimits } from "@/server/providers/hub/budget";
 export const MAX_QUOTE_SYMBOLS = 300;
 
 /**
- * How old a cached quote may be. Tradex is for shortlisting, not order entry, so a
+ * How old a cached quote may be. BhaavScope is for shortlisting, not order entry, so a
  * refresh (watchlist rows off screen, alerts' backstop — on-screen rows and charts
  * stream live) accepts quotes up to 5 minutes old on the broker's Standard plan,
  * the same age the screener uses, so both share one request. `fresh` is for the

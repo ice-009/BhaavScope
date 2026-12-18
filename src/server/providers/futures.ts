@@ -8,7 +8,7 @@ import { log } from "@/server/log";
 // Stock-futures contracts from the Market Data Hub (GET /v1/fo/contracts): the
 // listed months' tickers (e.g. SBIN26NOVFUT, which the hub serves in candles,
 // quotes and the stream like any symbol), their expiries and the lot size.
-// Tradex never builds a contract name itself.
+// BhaavScope never builds a contract name itself.
 //
 // Cached per stock until the near month expires (or for 12 hours), so the
 // order ticket and the Day High/Low sweep ask once a month, not per use.

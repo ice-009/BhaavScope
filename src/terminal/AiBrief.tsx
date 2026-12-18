@@ -10,9 +10,9 @@ import "./ai.css";
 // The brief's AI summary (#166): 2–3 lines on top of /brief, written by Claude
 // from the brief's own numbers (src/server/ai/briefSummary.ts). Nothing at all
 // without a key, and nothing when Claude is capped or fails: the brief below
-// is unchanged either way. Labelled "AI · from Tradex data as of … · Not advice".
+// is unchanged either way. Labelled "AI · from BhaavScope data as of … · Not advice".
 
-/** "✦ AI · from Tradex data as of 08:45 IST · Not advice", the label every AI text here carries. */
+/** "✦ AI · from BhaavScope data as of 08:45 IST · Not advice", the label every AI text here carries. */
 export function AiStamp({ asOf, cached }: { asOf: number | null; cached?: boolean }) {
   return (
     <span className="tx-ai-stamp">
@@ -20,7 +20,7 @@ export function AiStamp({ asOf, cached }: { asOf: number | null; cached?: boolea
         AI
       </Pill>
       <small>
-        {asOf ? `from Tradex data as of ${asOfLabel(asOf)}` : "from Tradex data"}
+        {asOf ? `from BhaavScope data as of ${asOfLabel(asOf)}` : "from BhaavScope data"}
         {cached ? " · saved answer" : ""} · <span className="tx-ai-nowrap">Not advice</span>
       </small>
     </span>
@@ -31,7 +31,7 @@ export function AiStamp({ asOf, cached }: { asOf: number | null; cached?: boolea
 export function Unverified({ numbers }: { numbers: string[] }) {
   if (!numbers.length) return null;
   return (
-    <Pill tone="warn" icon={<Glyph.warning size={12} />} title="These numbers aren't in Tradex's data: Claude may have made them up.">
+    <Pill tone="warn" icon={<Glyph.warning size={12} />} title="These numbers aren't in BhaavScope's data: Claude may have made them up.">
       Unverified: {numbers.join(", ")}
     </Pill>
   );

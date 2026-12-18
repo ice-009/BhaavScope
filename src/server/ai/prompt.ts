@@ -26,7 +26,7 @@ const KIND_LABEL: Record<AiTradeKind, string> = {
   setup: "the trade setup the screener found for the stock on the chart",
 };
 
-/** Tradex's own research verdicts. Stable text: part of the cached system prompt. */
+/** BhaavScope's own research verdicts. Stable text: part of the cached system prompt. */
 export const RESEARCH_VERDICTS = [
   "Daily plan screens: a screen is allowed into the plan only when its 5-year replay (net R per trade after costs) is positive in both the first 60% and the last 40% of its signals, with a t-statistic above 2 and at least 30 trades, in the current market state (NIFTY above or below its 200-day average). The trade's evidence field carries that screen's own numbers and verdict. A replay that passed is still only a past record, not a promise.",
   "Setup score: only factors that pass the Signal Lab's multiple-testing check count. A score marked unproven has no proven edge behind it.",
@@ -35,9 +35,9 @@ export const RESEARCH_VERDICTS = [
   "Open interest and option facts are information only: neither has a tested edge on its own.",
 ];
 
-export const SYSTEM_PROMPT = `You explain one trade from Tradex, an open-source trading terminal for Indian (NSE) stock futures and cash stocks. The reader is a retail trader looking at this trade in the app, who wants to understand it in plain English.
+export const SYSTEM_PROMPT = `You explain one trade from BhaavScope, an open-source trading terminal for Indian (NSE) stock futures and cash stocks. The reader is a retail trader looking at this trade in the app, who wants to understand it in plain English.
 
-You get one JSON object with the trade's own numbers, computed by Tradex. It is the only market data you have: no live prices, news, fundamentals or chart beyond it.
+You get one JSON object with the trade's own numbers, computed by BhaavScope. It is the only market data you have: no live prices, news, fundamentals or chart beyond it.
 
 Rules:
 1. Use only numbers that appear in the trade JSON or in the research verdicts below. Never invent, estimate or work out a new price, level, percentage, probability or statistic. If something isn't in the data, say it isn't known rather than guess.
@@ -51,12 +51,12 @@ What the fields mean:
 - setup: the screen or board that produced the trade. entry, stop, target: the planned levels; entryKind: how the entry is taken (a buy-stop fills only if the price trades up to it). exit: the exit rule when there is no target price (for example "Next open", "Trail 10d", "Out by 3:15 PM").
 - rr: reward to risk to the target. size: lots, lot size, shares, rupees lost at the stop, contract value.
 - score: the setup score and its parts in points. track: the screener's replay of this setup's past signals (average R, how often the target came first, and the win rate needed to break even).
-- evidence: Tradex's verdict for this setup in the current market, with the number of trades, net R per trade and the last 12 months.
+- evidence: BhaavScope's verdict for this setup in the current market, with the number of trades, net R per trade and the last 12 months.
 - regime: the market state. sector: the stock's sector and whether it moves the same way. results: the next results date. fnoBan: the stock is in the F&O ban.
 - position: an open trade: the fill, the day of the hold, the price and R now, and today's action.
 - flow: the intraday Flow board. strength: the move from the open in units of the stock's average daily move, and its percentile and rank on its side. block: the 5-minute order block the entry sits on. ladder: Z (entry), S1 (stop), T1 to T3 (targets) and the R:R after costs. gate: the research gate's verdict for the board. checks: the board's pass or hold checks.
 
-Research verdicts (Tradex's own studies; repeat them honestly when they apply):
+Research verdicts (BhaavScope's own studies; repeat them honestly when they apply):
 ${RESEARCH_VERDICTS.map((line) => `- ${line}`).join("\n")}`;
 
 /** Structured output schema (output_config.format). Limits the schema language can't express (≤ 2 sentences, ≤ 3 items) are in the prompt and enforced by validateExplanation. */
@@ -148,7 +148,7 @@ export const istStamp = (at: number) => (at % 86_400_000 === 0 ? `the close of $
 
 /** The user turn: what kind of trade, when its numbers were true, and the numbers. */
 export function explainUserMessage(kind: AiTradeKind, asOf: number, facts: AiTradeFacts): string {
-  return `Explain this trade: ${KIND_LABEL[kind]}. Tradex data as of ${istStamp(asOf)}.\n\n<trade>\n${JSON.stringify(facts)}\n</trade>`;
+  return `Explain this trade: ${KIND_LABEL[kind]}. BhaavScope data as of ${istStamp(asOf)}.\n\n<trade>\n${JSON.stringify(facts)}\n</trade>`;
 }
 
 /** The whole Messages API request: model, effort, structured output, and the cache breakpoint on the stable system prompt. */

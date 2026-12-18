@@ -4,7 +4,7 @@ import { SseParser, type SseEvent } from "./sse";
 import { warnLine } from "@/server/log";
 
 // One Server-Sent Events connection to the hub's /v1/stream for every symbol
-// Tradex wants live, kept open:
+// BhaavScope wants live, kept open:
 //  - when the symbol set changes, the connection is reopened with the new list
 //    (changes within `debounceMs` are coalesced into one reconnect, and a set
 //    that ends up back where the open connection already is — a browser tab

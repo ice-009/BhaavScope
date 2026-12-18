@@ -7,10 +7,10 @@ import { api } from "@/client/api";
 import { END_OF_DAY_LABEL } from "./endOfDay";
 import { Modal } from "./ui";
 
-// "Market data: provided by your hub". Tradex fetches no market data itself:
+// "Market data: provided by your hub". BhaavScope fetches no market data itself:
 // the Market Data Hub keeps the broker connection, the candles and NSE's files
 // current. This panel shows the hub's health (GET /v1/status) and how fresh
-// each dataset is. Read-only: Tradex's key has no admin scope, so downloads
+// each dataset is. Read-only: BhaavScope's key has no admin scope, so downloads
 // and backfills are run on the hub (its `npm run hub -- data …` commands).
 
 /** Where to read about running a hub. */
@@ -61,7 +61,7 @@ export function MarketDataDialog({ onClose }: { onClose: () => void }) {
     <Modal title="Market data: provided by your hub" onClose={onClose} width={560}>
       <div className="tx-mdata">
         <p className="tx-mdata-intro">
-          Tradex gets all its market data — charts, quotes, live prices, daily bars, open interest, lot sizes, the ban list and results dates — from a{" "}
+          BhaavScope gets all its market data — charts, quotes, live prices, daily bars, open interest, lot sizes, the ban list and results dates — from a{" "}
           <a href={HUB_DOCS_URL} target="_blank" rel="noreferrer">
             Market Data Hub
           </a>
@@ -72,7 +72,7 @@ export function MarketDataDialog({ onClose }: { onClose: () => void }) {
           !error && <p className="tx-dim">Loading…</p>
         ) : !hub.configured ? (
           <p className="tx-mdata-message">
-            <strong>No hub is configured.</strong> Set <code>HUB_URL</code> and <code>HUB_KEY</code> in <code>.env</code> and restart Tradex; until then charts show labelled sample data and the
+            <strong>No hub is configured.</strong> Set <code>HUB_URL</code> and <code>HUB_KEY</code> in <code>.env</code> and restart BhaavScope; until then charts show labelled sample data and the
             screener, backtests and plan have no data. See the{" "}
             <a href={HUB_DOCS_URL} target="_blank" rel="noreferrer">
               hub&apos;s README
@@ -133,7 +133,7 @@ export function MarketDataDialog({ onClose }: { onClose: () => void }) {
             {budget && (
               <p className="tx-mdata-message">
                 The hub&apos;s broker budget today ({budget.plan === "prime" ? "Prime" : "Standard"} plan): {thousands(budget.usedToday)} of {thousands(budget.dayCap)} calls, shared by every app
-                on the hub. Tradex paces its screener and Day High/Low refreshes from what&apos;s left.
+                on the hub. BhaavScope paces its screener and Day High/Low refreshes from what&apos;s left.
               </p>
             )}
             {status.store.message && (

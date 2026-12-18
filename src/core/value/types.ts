@@ -3,7 +3,7 @@
 //
 // Units: money in ₹ crore unless named otherwise; ratios and returns as
 // fractions (0.12 = 12%); day keys are UTC-midnight milliseconds, as everywhere
-// in Tradex. A value the data can't support is null, never 0.
+// in BhaavScope. A value the data can't support is null, never 0.
 
 /** The six published screens a company can be picked by. */
 export type ValueStrategy =

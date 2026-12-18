@@ -9,7 +9,7 @@ import { capCheck, noteAiCall, noteAiError, totalTokens, usageDay, usageOf, usag
 
 // Ask anything (#165): POST /api/ai/chat. One answer is a manual Messages
 // API tool loop, streamed: each request streams its text to the browser as it
-// arrives, the read-only tools run here against Tradex's own data, and the
+// arrives, the read-only tools run here against BhaavScope's own data, and the
 // loop ends when Claude answers without asking for a tool.
 //
 // A manual loop rather than the SDK's beta Tool Runner: it gives exact
@@ -29,7 +29,7 @@ export interface ChatDeps {
   usage: UsageStore;
   cap: number;
   now: () => number;
-  /** Tradex's data for one answer and user (memoized per answer in production). */
+  /** BhaavScope's data for one answer and user (memoized per answer in production). */
   sources: (email: string) => ChatSources;
 }
 

@@ -27,7 +27,7 @@ choice is the conservative one and says so.
   scored. The Muhurat session of 8 Nov 2026 (14 bars, not a regular session) is excluded. Expected:
   245 sessions.
 - **Data revision:** the hub SQLite database read through an immutable read-only URI at the time of
-  the final run; the report records the run time, the bar count read and the Tradex commit.
+  the final run; the report records the run time, the bar count read and the BhaavScope commit.
 - **Final run:** when the hub's 1-year 5-minute backfill job shows done, or after 23:30 IST on
   9 Dec 2026, whichever comes first. Development runs before that use a handful of days only to check
   the code, and their aggregate numbers are not looked at.

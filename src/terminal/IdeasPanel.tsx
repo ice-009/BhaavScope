@@ -35,7 +35,7 @@ export function IdeasPanel() {
     <section className="tx-ideas" aria-label="Ideas">
       <PanelHeader
         title="Ideas"
-        subtitle={record ?? "Track what you expect; Tradex scores it"}
+        subtitle={record ?? "Track what you expect; BhaavScope scores it"}
         actions={
           <>
             {archivedCount > 0 && <Segmented size="sm" label="Show" options={[{ value: "open", label: "Tracking" }, { value: "archived", label: `Archived ${archivedCount}` }]} value={shown} onChange={setPicked} />}

@@ -6,16 +6,16 @@ import type { ApiUsageResponse, BrokerStatusResponse, HubDatasetStatus, HubHealt
 import { screenerStore } from "@/server/providers/dailyStore";
 import { hubClient, hubHealth, hubStream, isEndOfDay, type HubStatus } from "@/server/providers/hub";
 
-// How Tradex reaches the market: through a Market Data Hub, always. Its health
+// How BhaavScope reaches the market: through a Market Data Hub, always. Its health
 // (GET /v1/status, cached 30 s), its broker budget for the top bar's meter, and
-// the read-only "Market data" panel. Tradex's key has no admin scope, so it can
+// the read-only "Market data" panel. BhaavScope's key has no admin scope, so it can
 // look but never start a download or change anything on the hub.
 
 export const HUB_LABEL = "Connected via Market Data Hub";
-/** What Tradex says when the hub has no broker (market-data-hub#32). */
+/** What BhaavScope says when the hub has no broker (market-data-hub#32). */
 export const END_OF_DAY_LABEL = "End-of-day data (no broker connected)";
 export const END_OF_DAY_NOTE =
-  "The Market Data Hub has no broker connected, so Tradex runs on NSE's end-of-day files: daily and weekly charts, screens, backtests and the plan work; live quotes and intraday charts need a broker on the hub.";
+  "The Market Data Hub has no broker connected, so BhaavScope runs on NSE's end-of-day files: daily and weekly charts, screens, backtests and the plan work; live quotes and intraday charts need a broker on the hub.";
 export const HUB_MISSING = "Connect a Market Data Hub";
 export const HUB_DOCS = "https://github.com/ice-009/market-data-hub";
 
@@ -23,7 +23,7 @@ const NOT_CONFIGURED: HubHealth = {
   configured: false,
   url: "",
   reachable: false,
-  error: `HUB_URL and HUB_KEY aren't set: Tradex gets its market data from a Market Data Hub (${HUB_DOCS}). Showing sample data.`,
+  error: `HUB_URL and HUB_KEY aren't set: BhaavScope gets its market data from a Market Data Hub (${HUB_DOCS}). Showing sample data.`,
   version: null,
   healthy: null,
   problems: [],

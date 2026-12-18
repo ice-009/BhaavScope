@@ -1,6 +1,6 @@
 # Jump check: breakouts vs bounces on the F&O list (issue #121)
 
-**Question.** On the whole NSE cash market, 2010–2026, a stock's big up-day split sharply by kind: breakouts to new highs on heavy volume beat the market, and low-volume bounces in downtrends trailed it badly ([dips.md](https://github.com/ice-009/tradex-public/blob/feat/dip-finder/docs/research/dips.md), PR #116). Do the same two rules hold on what Tradex trades, the point-in-time F&O list, net of futures costs and after the multiple-testing guard (#24)?
+**Question.** On the whole NSE cash market, 2010–2026, a stock's big up-day split sharply by kind: breakouts to new highs on heavy volume beat the market, and low-volume bounces in downtrends trailed it badly ([dips.md](https://github.com/ice-009/tradex-public/blob/feat/dip-finder/docs/research/dips.md), PR #116). Do the same two rules hold on what BhaavScope trades, the point-in-time F&O list, net of futures costs and after the multiple-testing guard (#24)?
 
 **Verdict: same direction, no proven edge.**
 - **Neither rule passes the deflated-Sharpe guard.** Both are labelled "no edge: looks good, but likely luck after 3 trials".

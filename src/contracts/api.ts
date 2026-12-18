@@ -217,7 +217,7 @@ export interface SyncProgressDto {
   done: number;
   total: number;
   message: string;
-  /** Symbols the Market Data Hub is still downloading (Tradex asks again shortly). */
+  /** Symbols the Market Data Hub is still downloading (BhaavScope asks again shortly). */
   queued?: number;
 }
 
@@ -940,9 +940,9 @@ export type OptionConeResponse =
 
 // ------------------------------------------------------------------ the Market Data Hub's health
 
-/** A Market Data Hub's health as Tradex last saw it (GET /v1/status). */
+/** A Market Data Hub's health as BhaavScope last saw it (GET /v1/status). */
 export interface HubHealth {
-  /** HUB_URL and HUB_KEY are set. Without them Tradex has only labelled sample data. */
+  /** HUB_URL and HUB_KEY are set. Without them BhaavScope has only labelled sample data. */
   configured: boolean;
   /** The hub's address (origin only; empty when not configured). */
   url: string;
@@ -965,7 +965,7 @@ export interface HubHealth {
   modeNote: string | null;
   /** The hub's live feed: socket, polling, mixed, idle or down (null when unknown). */
   feed: string | null;
-  /** Tradex's price stream from the hub is open. */
+  /** BhaavScope's price stream from the hub is open. */
   streamOpen: boolean;
   checkedAt: number;
 }
@@ -982,7 +982,7 @@ export type ApiUsageResponse = BudgetSnapshot & {
 
 // ------------------------------------------------------------------ GET /api/broker/status
 
-/** How Tradex reaches the market: always through a Market Data Hub. */
+/** How BhaavScope reaches the market: always through a Market Data Hub. */
 export interface BrokerStatusResponse {
   connected: boolean;
   mode: "hub";
@@ -1028,15 +1028,15 @@ export interface HubDatasetStatus {
   error: string | null;
 }
 
-/** "Market data: provided by your hub": its health, freshness and broker budget (Tradex's key can't change anything there). */
+/** "Market data: provided by your hub": its health, freshness and broker budget (BhaavScope's key can't change anything there). */
 export interface MarketDataStatus {
   hub: HubHealth;
   datasets: HubDatasetStatus[];
   broker: { configured: boolean | null; connected: boolean | null; lastLoginError: string | null };
   budget: ApiUsageResponse | null;
-  /** The scopes of Tradex's key on the hub. */
+  /** The scopes of BhaavScope's key on the hub. */
   scopes: string[];
-  /** Tradex's own daily-bar store (screener, backtests): what it holds and what the hub is still downloading. */
+  /** BhaavScope's own daily-bar store (screener, backtests): what it holds and what the hub is still downloading. */
   store: { message: string; queued: number };
 }
 
@@ -1045,11 +1045,11 @@ export interface MarketDataStatus {
 /** How fresh one dataset is. `waiting`: the next file isn't due yet; `late`: due, but fine on a holiday. */
 export type FreshnessState = "ok" | "waiting" | "late" | "stale" | "error" | "missing" | "info";
 
-/** One dataset on the /health page: what it holds, how fresh, and what in Tradex reads it. */
+/** One dataset on the /health page: what it holds, how fresh, and what in BhaavScope reads it. */
 export interface DatasetHealth {
   id: string;
   label: string;
-  /** Kept by the hub, or Tradex's own cache of it. */
+  /** Kept by the hub, or BhaavScope's own cache of it. */
   owner: "hub" | "tradex";
   state: FreshnessState;
   /** Newest session / trade date it holds (YYYY-MM-DD), when it has one. */
@@ -1062,11 +1062,11 @@ export interface DatasetHealth {
   message: string | null;
   /** The newest refresh attempt's error, when that attempt failed. */
   error: string | null;
-  /** What in Tradex shows it, e.g. "Screener, plan, backtests". */
+  /** What in BhaavScope shows it, e.g. "Screener, plan, backtests". */
   usedBy: string;
 }
 
-/** A background job: the hub's backfills and gap repair, Tradex's daily-bar sync, plan evidence and Day High/Low sweep. */
+/** A background job: the hub's backfills and gap repair, BhaavScope's daily-bar sync, plan evidence and Day High/Low sweep. */
 export interface JobHealth {
   id: string;
   label: string;
@@ -1108,7 +1108,7 @@ export interface HubFeedHealth {
   pollingStopped: string | null;
 }
 
-/** Tradex's one SSE connection to the hub's /v1/stream. */
+/** BhaavScope's one SSE connection to the hub's /v1/stream. */
 export interface HubStreamHealth {
   running: boolean;
   open: boolean;
@@ -1173,7 +1173,7 @@ export interface HealthReport {
   live: {
     hubFeed: HubFeedHealth | null;
     hubStream: HubStreamHealth | null;
-    /** Tradex's own price pipeline to the browser. */
+    /** BhaavScope's own price pipeline to the browser. */
     market: { mode: StreamStatus["mode"]; source: string | null; live: number; polled: number; subscribers: number; lastTickAt: number | null; lastPollAt: number | null; lastRestartAt: number | null };
     /** Chart and quote sources, and whether one is resting after errors. */
     sources: Array<{ id: string; label: string; lastError: string | null; restingUntil: number | null }>;
@@ -1391,7 +1391,7 @@ export interface AiHealth {
 export type AiTradeKind = "plan" | "position" | "flow" | "setup";
 
 /**
- * One trade's own Tradex numbers, as the browser already shows them: the only
+ * One trade's own BhaavScope numbers, as the browser already shows them: the only
  * data Claude sees (with the research verdicts in the system prompt). No
  * notes, names or account details. Unknown values are left out or null.
  */
@@ -1462,7 +1462,7 @@ export type AiExplainResponse =
   | {
       status: "ok";
       explanation: AiExplanation;
-      /** The facts' time, shown as "from Tradex data as of …". */
+      /** The facts' time, shown as "from BhaavScope data as of …". */
       asOf: number;
       generatedAt: number;
       /** Served from the server's cache for the day (no tokens spent). */
@@ -1475,7 +1475,7 @@ export type AiExplainResponse =
   | { status: "error"; error: string };
 
 
-// ── Ask anything (#165): POST /api/ai/chat, a grounded chat over Tradex data ──
+// ── Ask anything (#165): POST /api/ai/chat, a grounded chat over BhaavScope data ──
 //
 // The conversation lives only in the browser tab: each question sends the
 // earlier turns as plain text, and the server keeps nothing but token usage.
@@ -1496,7 +1496,7 @@ export interface AiChatRequest {
 export type AiChatSource = "plan" | "positions" | "journal" | "flow" | "quotes" | "setup" | "screener" | "value" | "evidence" | "regime" | "results";
 
 export type AiChatEvent =
-  /** Claude is reading Tradex data (a tool call), e.g. "Reading today's plan". */
+  /** Claude is reading BhaavScope data (a tool call), e.g. "Reading today's plan". */
   | { type: "tool"; source: AiChatSource; label: string }
   /** The next piece of the answer's text. */
   | { type: "text"; text: string }
@@ -1513,7 +1513,7 @@ export type AiBriefResponse =
   | {
       status: "ok";
       lines: string[];
-      /** When the brief it summarises was built (shown as "from Tradex data as of …"). */
+      /** When the brief it summarises was built (shown as "from BhaavScope data as of …"). */
       asOf: number;
       generatedAt: number;
       cached: boolean;

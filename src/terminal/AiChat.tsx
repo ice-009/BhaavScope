@@ -10,11 +10,11 @@ import { Button, EmptyState, Glyph, IconButton, Pill } from "./kit";
 import "./ai.css";
 import "./aiChat.css";
 
-// ✦ Ask anything (#165): a side sheet with a chat over Tradex's own data.
+// ✦ Ask anything (#165): a side sheet with a chat over BhaavScope's own data.
 // Opened from the ✦ button in the top bar or "Ask AI…" in ⌘K; renders nothing
 // unless the server has an API key (useAiEnabled). Empty, it shows three
 // suggested questions; each answer streams in, says what it is reading while
-// it reads, and ends with one line: "AI · from Tradex data as of … · Not
+// it reads, and ends with one line: "AI · from BhaavScope data as of … · Not
 // advice". The conversation lives in this tab only (src/client/aiChat.ts).
 
 let sheetOpen = false;
@@ -209,7 +209,7 @@ function Answer({ answer, last }: { answer: ChatAnswer; last: boolean }) {
       {answer.state === "streaming" && <EmptyState inline kind="loading" title={answer.reading ?? (answer.text ? "Writing" : "Thinking")} />}
       {answer.state === "error" && <Pill tone="warn">Stopped: {answer.error}</Pill>}
       {answer.state === "done" && answer.unverified.length > 0 && (
-        <Pill tone="warn" icon={<Glyph.warning size={12} />} title="These numbers aren't in the Tradex data this answer read: Claude may have made them up.">
+        <Pill tone="warn" icon={<Glyph.warning size={12} />} title="These numbers aren't in the BhaavScope data this answer read: Claude may have made them up.">
           Unverified: {answer.unverified.join(", ")}
         </Pill>
       )}
@@ -218,7 +218,7 @@ function Answer({ answer, last }: { answer: ChatAnswer; last: boolean }) {
           <Pill tone="accent" icon={<span aria-hidden="true">✦</span>}>
             AI
           </Pill>
-          {sources ? `from Tradex data as of ${answer.asOf ? asOfLabel(answer.asOf) : "now"} · ${sources}` : "read no Tradex data"}
+          {sources ? `from BhaavScope data as of ${answer.asOf ? asOfLabel(answer.asOf) : "now"} · ${sources}` : "read no BhaavScope data"}
           {answer.cutOff ? " · cut off" : ""} · Not advice
         </p>
       )}

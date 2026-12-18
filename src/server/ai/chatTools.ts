@@ -13,7 +13,7 @@ import type { ValueRow } from "@/core/value/types";
 
 // Ask anything (#165): the read-only tools Claude may call, and their handlers.
 //
-// Every tool reads Tradex's own data through `ChatSources` (the server's
+// Every tool reads BhaavScope's own data through `ChatSources` (the server's
 // services in production, src/server/ai/chatData.ts; fixtures in tests) and
 // answers with compact JSON: short snake_case keys, rounded numbers, dates as
 // text ("2026-12-11", "11 Dec 2026, 14:35 IST") so Claude never works a date
@@ -168,7 +168,7 @@ const TOOLS: readonly ChatTool[] = [
     name: "get_positions",
     source: "positions",
     label: "Reading your open positions",
-    description: "The user's open trades from their journal: fill, stop, target, exit rule, the day of the hold, the price and R now, and today's action from Tradex's tracker.",
+    description: "The user's open trades from their journal: fill, stop, target, exit rule, the day of the hold, the price and R now, and today's action from BhaavScope's tracker.",
     properties: {},
     async run(_input, sources) {
       const response = await sources.trades();
@@ -205,7 +205,7 @@ const TOOLS: readonly ChatTool[] = [
     name: "get_journal",
     source: "journal",
     label: "Reading your journal",
-    description: "The user's closed trades in a period, with the summary Tradex computes: trades, wins, average and total R after charges, rupee P&L, slippage against the plan, and results per setup.",
+    description: "The user's closed trades in a period, with the summary BhaavScope computes: trades, wins, average and total R after charges, rupee P&L, slippage against the plan, and results per setup.",
     properties: { range: { type: "string", enum: ["week", "month", "quarter", "year", "all"], description: "Closed in the last 7, 30, 91 or 365 days, or all." } },
     async run(input, sources) {
       const range = typeof input.range === "string" && input.range in RANGE_DAYS ? (input.range as keyof typeof RANGE_DAYS) : "month";
@@ -377,7 +377,7 @@ const TOOLS: readonly ChatTool[] = [
     name: "get_value",
     source: "value",
     label: "Reading the value screen",
-    description: "One company on Tradex's value screen: valuation (P/E, P/B, earnings and FCF yield), quality (ROCE, ROE, debt, F-score), growth, price trend, red flags, the lists and published strategies it is picked by, and its dip state.",
+    description: "One company on BhaavScope's value screen: valuation (P/E, P/B, earnings and FCF yield), quality (ROCE, ROE, debt, F-score), growth, price trend, red flags, the lists and published strategies it is picked by, and its dip state.",
     properties: { symbol: { type: "string", description: "One NSE symbol." } },
     async run(input, sources) {
       const symbol = cleanSymbol(input.symbol);
@@ -395,7 +395,7 @@ const TOOLS: readonly ChatTool[] = [
     name: "get_evidence",
     source: "evidence",
     label: "Reading the research evidence",
-    description: "Tradex's research verdicts: the plan screens' 5-year replay (net R per trade after costs, t-stat, first 60% vs last 40%, last 12 months, per market state), the Flow board's research gate, or the value screen's verdict.",
+    description: "BhaavScope's research verdicts: the plan screens' 5-year replay (net R per trade after costs, t-stat, first 60% vs last 40%, last 12 months, per market state), the Flow board's research gate, or the value screen's verdict.",
     properties: { screen: { type: "string", enum: ["all", "flow", "value", ...SCREEN_IDS], description: "A setup id, all (every setup in one line each), flow or value." } },
     async run(input, sources) {
       const screen = typeof input.screen === "string" ? input.screen : "all";
@@ -421,7 +421,7 @@ const TOOLS: readonly ChatTool[] = [
     name: "get_market_regime",
     source: "regime",
     label: "Reading the market regime",
-    description: "The market regime Tradex uses: NIFTY against its 50- and 200-day averages, breadth (share of stocks above their 50-day average), the plan's market state, and the strongest and weakest sectors today.",
+    description: "The market regime BhaavScope uses: NIFTY against its 50- and 200-day averages, breadth (share of stocks above their 50-day average), the plan's market state, and the strongest and weakest sectors today.",
     properties: {},
     async run(_input, sources) {
       const screener = await settle(sources.screener());

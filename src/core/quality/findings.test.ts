@@ -5,7 +5,7 @@ const NOW = Date.parse("2026-11-18T15:00:00Z");
 const finding = (check: string, date: string, subject: string, severity: string, firstSeenAt = NOW - 3_600_000) => ({ check, date, subject, severity, message: `${subject}: ${check} on ${date}.`, firstSeenAt });
 const hub = (recent: HubQualityInput["recent"], extra: Partial<HubQualityInput> = {}): HubQualityInput => ({ lastRunAt: NOW, pendingDays: 0, waitingDays: 0, open: { problem: 0, warning: 0, info: 0 }, checks: [], recent, ...extra });
 
-describe("data quality: the hub's report for Tradex", () => {
+describe("data quality: the hub's report for BhaavScope", () => {
   it("names checks, keys findings and finds the symbol a finding is about", () => {
     const report = qualityReport(hub([finding("price_outlier", "2026-11-17", "M&M", "warning"), finding("missing_session", "2026-11-17", "fo_bhav", "problem"), finding("lot_change", "2026-11-17", "fo", "info"), finding("brand_new_check", "2026-11-17", "calendar", "odd")], { checks: [{ check: "price_outlier", severity: "warning", count: 3, newestDate: "2026-11-17" }] }))!;
     expect(report.recent.map((f) => [f.key, f.label, f.symbol, f.severity])).toEqual([

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Tradex as a container. `docker compose up -d` (compose.yaml) runs it with a
+# BhaavScope as a container. `docker compose up -d` (compose.yaml) runs it with a
 # Market Data Hub; on its own:
 #   docker build -t tradex .
 #   docker run -p 127.0.0.1:3000:3000 -v tradex-data:/data -e HUB_URL=… -e HUB_KEY=… tradex

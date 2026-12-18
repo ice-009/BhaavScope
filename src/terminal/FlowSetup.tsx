@@ -34,7 +34,7 @@ import "./flowSetup.css";
 //          check behind a disclosure.
 //   act    alert at Z, open the five-minute chart, ✦ Explain.
 // Names are mirrored by side (ladderNames). Nothing here records a trade:
-// Tradex is for tracking and ideas. A note kept only in this browser before
+// BhaavScope is for tracking and ideas. A note kept only in this browser before
 // #131 is shown, read-only, until removed.
 
 export function FlowSetup({

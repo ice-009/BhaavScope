@@ -66,7 +66,7 @@ describe("explainParams", () => {
     expect(params.messages).toHaveLength(1);
     const content = params.messages[0].content as string;
     expect(content).toContain("an idea in today's daily plan");
-    expect(content).toContain(`Tradex data as of ${istStamp(AS_OF)}`);
+    expect(content).toContain(`BhaavScope data as of ${istStamp(AS_OF)}`);
     expect(content).toContain(JSON.stringify(facts()));
   });
 

@@ -1,15 +1,15 @@
 // A deterministic stand-in for the Market Data Hub (github.com/ice-009/market-data-hub),
-// for the end-to-end tests. It serves the /v1 endpoints Tradex calls
+// for the end-to-end tests. It serves the /v1 endpoints BhaavScope calls
 // (src/server/providers/hub/client.ts) from generated fixture data:
 //
 //  - Every symbol gets the same candles on every run: a seeded random walk
 //    (seed = the ticker) over weekdays ending on a FIXED last session,
 //    2026-11-13. Requests are answered as if made at FROZEN_NOW (the Saturday
-//    after): Tradex asks for "the last 5 years" from the real clock, and the
+//    after): BhaavScope asks for "the last 5 years" from the real clock, and the
 //    stub moves that window back by however long it is since FROZEN_NOW, so
 //    every run, today or in three years, gets the same bars.
 //  - Quotes are the last daily bar, marked stale (the hub's stored price, as on
-//    a weekend): Tradex shows them but builds no intraday bar from them.
+//    a weekend): BhaavScope shows them but builds no intraday bar from them.
 //  - The stream sends a status event and heartbeats, never a tick.
 //  - A test may set a live price for a symbol (POST /__e2e/quotes with
 //    {"symbol","ltp"}; DELETE clears them all): /v1/quotes then answers that
@@ -71,7 +71,7 @@ const asOfFrozen = (from) => from - Math.max(0, Date.now() - FROZEN_NOW);
 const OPEN_UTC_MS = (3 * 60 + 45) * 60_000;
 const SESSION_MINUTES = 375;
 
-/** The F&O list the stub serves (≥ 50, so Tradex uses it instead of its snapshot). */
+/** The F&O list the stub serves (≥ 50, so BhaavScope uses it instead of its snapshot). */
 const FNO = [
   "ADANIENT", "ADANIPORTS", "APOLLOHOSP", "ASIANPAINT", "AXISBANK", "BAJAJ-AUTO", "BAJAJFINSV", "BAJFINANCE", "BEL", "BHARTIARTL",
   "BPCL", "BRITANNIA", "CIPLA", "COALINDIA", "DIVISLAB", "DLF", "DRREDDY", "EICHERMOT", "GAIL", "GRASIM",

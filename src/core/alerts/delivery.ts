@@ -33,7 +33,7 @@ export function alertTelegramText(alert: FiredAlert): string {
 /** Several alerts as one Telegram message (MarkdownV2). */
 export function summaryTelegramText(alerts: readonly FiredAlert[]): string {
   const lines = alerts.slice(0, 20).map((alert) => `• ${escapeMarkdownV2(alert.title)}`);
-  const more = alerts.length > 20 ? `\n${escapeMarkdownV2(`… and ${alerts.length - 20} more in Tradex.`)}` : "";
+  const more = alerts.length > 20 ? `\n${escapeMarkdownV2(`… and ${alerts.length - 20} more in BhaavScope.`)}` : "";
   return `🔔 *${escapeMarkdownV2(`${alerts.length} alerts`)}*\n${lines.join("\n")}${more}`;
 }
 

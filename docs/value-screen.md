@@ -1,6 +1,6 @@
 # Value screen (issue #105)
 
-A full-market, long-term shortlist: which NSE companies are cheap against their profits, cash flows, peers and their own history while still being good businesses. It also gives a model portfolio with an entry plan. A research run outside Tradex on 6 Dec 2026 built it first in Python (`~/Desktop/stock-research-2026-12-06/scripts` on the maintainer's machine). This document is the contract the Tradex port and the hub's fundamentals dataset (market-data-hub#65) are built against.
+A full-market, long-term shortlist: which NSE companies are cheap against their profits, cash flows, peers and their own history while still being good businesses. It also gives a model portfolio with an entry plan. A research run outside BhaavScope on 6 Dec 2026 built it first in Python (`~/Desktop/stock-research-2026-12-06/scripts` on the maintainer's machine). This document is the contract the BhaavScope port and the hub's fundamentals dataset (market-data-hub#65) are built against.
 
 ## Pieces
 

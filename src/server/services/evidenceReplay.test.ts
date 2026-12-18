@@ -75,7 +75,7 @@ const fake = {
     hub.candleCalls.push({ from, to });
     const series: Record<string, unknown> = {};
     for (const symbol of symbols) {
-      // Ignores `to`: cutting at the day is Tradex's own doing.
+      // Ignores `to`: cutting at the day is BhaavScope's own doing.
       const list = bars(symbol).filter((bar) => bar.t >= from);
       if (list.length) series[symbol] = { complete: true, coverage: { from: list[0].t, to: list.at(-1)!.t }, candles: list };
     }

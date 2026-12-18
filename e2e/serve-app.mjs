@@ -1,6 +1,6 @@
 // Starts the production build (`npm run build` first) for the end-to-end tests,
 // pointed at the stub hub (e2e/stub-hub.mjs), in a throwaway working directory
-// (e2e/.run): Tradex keeps its SQLite accounts database (./dev.db), its caches
+// (e2e/.run): BhaavScope keeps its SQLite accounts database (./dev.db), its caches
 // (.cache/) and its market database relative to the working directory, so the
 // tests never touch your own dev.db or .cache, and every run starts empty.
 //

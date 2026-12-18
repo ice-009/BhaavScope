@@ -1,8 +1,8 @@
 <div align="center">
 
-# Tradex
+# BhaavScope
 
-**Shortlist stock-futures trades on NSE: charts, screeners, setup scores and backtests in one open-source terminal.**
+**Open-source NSE stock screener and futures backtesting terminal**
 
 [![CI](https://github.com/ice-009/tradex-public/actions/workflows/ci.yml/badge.svg)](https://github.com/ice-009/tradex-public/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -14,11 +14,13 @@
 
 </div>
 
-**An open-source trading terminal for Indian (NSE) stock futures, built to shortlist trades.** Tradex combines TradingView-style charts with screeners, a 100-point setup score, a portfolio backtester and live prices, so you can narrow 200+ F&O stocks down to the one or two worth taking. You place orders in your broker's app; Tradex never sends one.
+Which NSE stocks matched a breakout screen today? How did the same rule perform after brokerage, taxes and slippage? **BhaavScope** puts the chart, setup score and portfolio backtest side by side. Compare the equity curve with NIFTY, inspect the out-of-sample results and journal trades. Orders stay in your broker’s app.
+
+Formerly **Tradex**. Existing installs keep their Docker service names, volumes, environment variables and browser settings. The repository and release images still use `tradex-public`.
 
 ![Terminal: chart with the trade plan, screener and setup card](docs/screenshots/terminal.png)
 
-> **Not investment advice.** Tradex is a research tool. Its screens, scores and backtests describe what rules did on past data; they don't predict what a stock will do. Check every idea yourself and trade at your own risk.
+> **Not investment advice.** BhaavScope is a research tool. Its screens, scores and backtests describe what rules did on past data; they don't predict what a stock will do. Check every idea yourself and trade at your own risk.
 
 ## Features
 
@@ -55,26 +57,26 @@
 ![Backtest: equity vs NIFTY, drawdown and out-of-sample check](docs/screenshots/backtest.png)
 
 **Data**
-- All market data comes from a [Market Data Hub](https://github.com/ice-009/market-data-hub): a separate service that owns the one broker connection, its request budget and NSE's daily files, and serves every app on it. Tradex makes no broker or exchange requests itself.
+- All market data comes from a [Market Data Hub](https://github.com/ice-009/market-data-hub): a separate service that owns the one broker connection, its request budget and NSE's daily files, and serves every app on it. BhaavScope makes no broker or exchange requests itself.
 - Charts from 1 minute to monthly, daily charts scrolling back to 1994; 5 years of daily bars (with NSE delivery %) for the screener, backtests and the daily plan, and backtests or evidence over any period back to 1994 (or a market phase: 2008 crash, 2010–13 sideways, 2020, 2021–26) from the hub's NSE archive; stock futures (`SBIN26NOVFUT`) charted and quoted like any symbol.
 - Live prices stream from the hub, with polling as the fallback and a watchdog that reconnects silent feeds.
-- Without a hub, Tradex still runs on clearly labelled sample data and says **Connect a Market Data Hub**.
+- Without a hub, BhaavScope still runs on clearly labelled sample data and says **Connect a Market Data Hub**.
 
 ![Compare: a watchlist ranked by setup score](docs/screenshots/compare.png)
 
 ## Getting started
 
-### Try Tradex without a broker (start here)
+### Try BhaavScope without a broker (start here)
 
-You don't need a broker account to try Tradex. With Docker installed:
+You don't need a broker account to try BhaavScope. With Docker installed:
 
 ```bash
 git clone https://github.com/ice-009/tradex-public.git
 cd tradex-public
-docker compose up -d        # first run builds Tradex and its Market Data Hub (a few minutes)
+docker compose up -d        # first run builds BhaavScope and its Market Data Hub (a few minutes)
 ```
 
-Open http://localhost:3000, create a local account and sign in. With no `.env` and no broker keys, the [Market Data Hub](https://github.com/ice-009/market-data-hub) runs in **end-of-day mode** on NSE's free daily files, and Tradex says **End-of-day data (no broker connected)** in a banner and in the top bar.
+Open http://localhost:3000, create a local account and sign in. With no `.env` and no broker keys, the [Market Data Hub](https://github.com/ice-009/market-data-hub) runs in **end-of-day mode** on NSE's free daily files, and BhaavScope says **End-of-day data (no broker connected)** in a banner and in the top bar.
 
 - **Works:** daily, weekly and monthly charts for every NSE stock (adjusted for splits and bonuses, with delivery %), the screener, backtests, F&O open interest, lot sizes, the ban list and the results calendar. Watchlist prices are the last daily close, marked delayed.
 - **Off, with an explanation:** live quotes and intraday intervals (1m … 4h are greyed out in the top bar). Index charts (NIFTY, BANKNIFTY) and the daily plan's market filter need NIFTY's history, which end-of-day mode gets once the hub imports NSE's index closes ([market-data-hub#23](https://github.com/ice-009/market-data-hub/issues/23)).
@@ -88,15 +90,15 @@ Open http://localhost:3000, create a local account and sign in. With no `.env` a
 ```bash
 git clone https://github.com/ice-009/tradex-public.git
 cd tradex-public
-docker compose up -d        # first run builds Tradex and the Market Data Hub (a few minutes)
+docker compose up -d        # first run builds BhaavScope and the Market Data Hub (a few minutes)
 ```
 
-Open http://localhost:3000, create a local account and sign in. Nothing has to be configured first: [`compose.yaml`](compose.yaml) runs Tradex with its own [Market Data Hub](https://github.com/ice-009/market-data-hub), built from the hub's repo. On first start a one-shot `hub-key` service creates Tradex's hub key (read-only scopes), and Tradex generates its `NEXTAUTH_SECRET`. Both stay in Docker volumes and are never printed.
+Open http://localhost:3000, create a local account and sign in. Nothing has to be configured first: [`compose.yaml`](compose.yaml) runs BhaavScope with its own [Market Data Hub](https://github.com/ice-009/market-data-hub), built from the hub's repo. On first start a one-shot `hub-key` service creates BhaavScope's hub key (read-only scopes), and BhaavScope generates its `NEXTAUTH_SECRET`. Both stay in Docker volumes and are never printed.
 
-- **Data** lives in three named volumes: `hub-data` (the hub's database and broker token), `hub-key` (Tradex's key) and `tradex-data` (accounts, candle cache, session secret). `docker compose down` keeps them; `docker compose down -v` deletes them.
-- **Live prices and intraday charts** need the hub's broker login: copy `.env.example` to `.env`, fill in the `FYERS_*` lines in its *Docker Compose* section, and `docker compose up -d` again. Those values go to the hub container only. Without them the hub runs in end-of-day mode ([above](#try-tradex-without-a-broker-start-here)).
-- **Port and address:** Tradex listens on `127.0.0.1:3000`. Set `TRADEX_PORT`, `TRADEX_BIND=0.0.0.0` (to open it to your network) and `TRADEX_URL` in `.env` to change that. The hub is not published on the host; only Tradex reaches it.
-- **Updating:** `git pull && docker compose up -d --build` rebuilds Tradex and pulls the hub's latest `main` (`HUB_REF` pins a branch, tag or commit). The accounts database is brought up to the new schema on start.
+- **Data** lives in three named volumes: `hub-data` (the hub's database and broker token), `hub-key` (BhaavScope's key) and `tradex-data` (accounts, candle cache, session secret). `docker compose down` keeps them; `docker compose down -v` deletes them.
+- **Live prices and intraday charts** need the hub's broker login: copy `.env.example` to `.env`, fill in the `FYERS_*` lines in its *Docker Compose* section, and `docker compose up -d` again. Those values go to the hub container only. Without them the hub runs in end-of-day mode ([above](#try-bhaavscope-without-a-broker-start-here)).
+- **Port and address:** BhaavScope listens on `127.0.0.1:3000`. Set `TRADEX_PORT`, `TRADEX_BIND=0.0.0.0` (to open it to your network) and `TRADEX_URL` in `.env` to change that. The hub is not published on the host; only BhaavScope reaches it.
+- **Updating:** `git pull && docker compose up -d --build` rebuilds BhaavScope and pulls the hub's latest `main` (`HUB_REF` pins a branch, tag or commit). The accounts database is brought up to the new schema on start.
 - **Hub admin:** `docker compose exec hub node dist/cli.js keys list` (or `data status`, `data backfill --tf 1d --years 5`, …). See the [hub's README](https://github.com/ice-009/market-data-hub#readme).
 
 **Release images.** Each version tag publishes a signed multi-arch image (`linux/amd64`, `linux/arm64`) to `ghcr.io/ice-009/tradex-public`, with an SBOM and build provenance. To run one instead of building from the checkout (`TRADEX_VERSION` in `.env` pins a release):
@@ -132,25 +134,25 @@ Open http://localhost:3000, create a local account (stored only in your `dev.db`
 
 ### Connect a Market Data Hub (required for real data)
 
-Tradex gets all its market data from a [Market Data Hub](https://github.com/ice-009/market-data-hub). The hub logs in to the broker (Fyers today), keeps its request budget and live socket, downloads NSE's daily files, and serves several apps — Tradex, a backtester, notebooks — over HTTP with an API key, so they never trip the broker's rate limits together. Tradex only needs its URL and a key.
+BhaavScope gets all its market data from a [Market Data Hub](https://github.com/ice-009/market-data-hub). The hub logs in to the broker (Fyers today), keeps its request budget and live socket, downloads NSE's daily files, and serves several apps — BhaavScope, a backtester, notebooks — over HTTP with an API key, so they never trip the broker's rate limits together. BhaavScope only needs its URL and a key.
 
 1. Run a hub: see its [README](https://github.com/ice-009/market-data-hub#readme) (a Mac, a small VM or Docker, optionally behind a Cloudflare Tunnel). For a full 5-year daily history, run its backfill once: `npm run hub -- data backfill --tf 1d --years 5`.
-2. On the hub, create a key for Tradex. Read scopes are enough; Tradex never needs admin:
+2. On the hub, create a key for BhaavScope. Read scopes are enough; BhaavScope never needs admin:
    ```bash
    npm run hub -- keys create tradex --scopes history,live,fo
    ```
-3. In Tradex's `.env`, set:
+3. In BhaavScope's `.env`, set:
    ```bash
    HUB_URL=http://127.0.0.1:8787      # or your hub's HTTPS address
    HUB_KEY=mdh_…
    ```
-4. Restart Tradex. The top bar's hub dot turns green, with the hub's broker budget in its tooltip; click it for the read-only **Market data** panel: the hub's health and how fresh each dataset is.
+4. Restart BhaavScope. The top bar's hub dot turns green, with the hub's broker budget in its tooltip; click it for the read-only **Market data** panel: the hub's health and how fresh each dataset is.
 
-Without `HUB_URL` and `HUB_KEY` (or while the hub is unreachable) Tradex shows a **Connect a Market Data Hub** banner, charts draw labelled sample data, and the screener, backtests and plan wait for real data. A hub without a broker login works too: Tradex detects its end-of-day mode (`/v1/status` → `mode`) and behaves as described in [Try Tradex without a broker](#try-tradex-without-a-broker-start-here).
+Without `HUB_URL` and `HUB_KEY` (or while the hub is unreachable) BhaavScope shows a **Connect a Market Data Hub** banner, charts draw labelled sample data, and the screener, backtests and plan wait for real data. A hub without a broker login works too: BhaavScope detects its end-of-day mode (`/v1/status` → `mode`) and behaves as described in [Try BhaavScope without a broker](#try-bhaavscope-without-a-broker-start-here).
 
 **What comes from the hub:**
 
-| Tradex feature | Hub endpoint |
+| BhaavScope feature | Hub endpoint |
 |---|---|
 | Charts (1m … monthly; 3m from 1m, 10m/30m/2h/4h resampled) | `GET /v1/candles` |
 | Watchlist, order ticket and screener quotes | `GET /v1/quotes` |
@@ -167,34 +169,34 @@ Without `HUB_URL` and `HUB_KEY` (or while the hub is unreachable) Tradex shows a
 
 ## Alerts and the morning brief
 
-Alerts are kept and checked on the Tradex server, so they fire with the terminal closed. Set them in the **Alerts** side panel (the bell): a price level, a % move from the previous close, or **Alerts** on a trade setup (its breakout, stop and target). Two kinds run by themselves (switch them off under **Delivery**): today's sealed buy-stop ideas triggering, and your open trades reaching their stop or target. The server checks every 30 s during market hours (09:15–15:30 IST) on NSE trading days, from the Market Data Hub's quotes; each trigger fires once. **Today's brief** (`/brief`) shows the pre-market brief: the sealed plan's ideas, your open trades and what to do with them, results today for your stocks, F&O ban-list changes and data health.
+Alerts are kept and checked on the BhaavScope server, so they fire with the terminal closed. Set them in the **Alerts** side panel (the bell): a price level, a % move from the previous close, or **Alerts** on a trade setup (its breakout, stop and target). Two kinds run by themselves (switch them off under **Delivery**): today's sealed buy-stop ideas triggering, and your open trades reaching their stop or target. The server checks every 30 s during market hours (09:15–15:30 IST) on NSE trading days, from the Market Data Hub's quotes; each trigger fires once. **Today's brief** (`/brief`) shows the pre-market brief: the sealed plan's ideas, your open trades and what to do with them, results today for your stocks, F&O ban-list changes and data health.
 
-**Private to your install.** Alerts and briefs go only to your own Telegram bot and your own browsers. Tradex never sends your alerts, plan or signals to anyone else.
+**Private to your install.** Alerts and briefs go only to your own Telegram bot and your own browsers. BhaavScope never sends your alerts, plan or signals to anyone else.
 
 **Telegram** (optional):
 
 1. In Telegram, talk to [@BotFather](https://t.me/BotFather): `/newbot`, pick a name, and copy the token (`123456789:AA…`).
 2. Open your new bot and send it `/start` (a bot can't write to you first).
 3. Find your chat id: open `https://api.telegram.org/bot<token>/getUpdates` in a browser after step 2 and read `"chat":{"id": …}` (or ask @userinfobot).
-4. In Tradex: **Alerts** panel → **Delivery** → paste the token and chat id → **Save** → **Send test message**. When it arrives, tick **Send alerts and the brief to Telegram**.
+4. In BhaavScope: **Alerts** panel → **Delivery** → paste the token and chat id → **Save** → **Send test message**. When it arrives, tick **Send alerts and the brief to Telegram**.
 
 The token is stored on the server, encrypted with a key derived from `NEXTAUTH_SECRET`, and never sent back to the browser or written to the log (if you change `NEXTAUTH_SECRET`, enter it again). The 08:45 IST brief goes to Telegram on trading days once a channel is on.
 
-**Web push** (optional): run `node scripts/vapid-keys.mjs`, paste its three lines into `.env` and restart Tradex; then **Delivery** → **Turn push on in this browser**. Push needs https (or `localhost`); on iPhone or iPad, add Tradex to the Home Screen first. Never commit the keys.
+**Web push** (optional): run `node scripts/vapid-keys.mjs`, paste its three lines into `.env` and restart BhaavScope; then **Delivery** → **Turn push on in this browser**. Push needs https (or `localhost`); on iPhone or iPad, add BhaavScope to the Home Screen first. Never commit the keys.
 
 **Testing it:** **Send test message** checks Telegram without waiting for the market. Alerts are only checked during market hours; the e2e tests (`e2e/alerts.spec.ts`) fire one against the stub hub by setting `ALERTS_ANY_TIME=1`, which is for tests only. `ALERTS=off` stops the job.
 
 ## AI (optional)
 
-With an Anthropic API key, a small **✦** button on a plan idea, an open trade, a Flow setup sheet and the trade setup card asks Claude (`claude-opus-5-5`, low effort) to explain that trade: what it bets on in two sentences, up to three risks and three things to watch, and one sentence on the evidence, with Tradex's research verdict as a pill beside it. Every answer is labelled **AI**, says the time of the data it read, and says **Not advice**. Any number in the answer that isn't in the trade's own data is flagged as unverified.
+With an Anthropic API key, a small **✦** button on a plan idea, an open trade, a Flow setup sheet and the trade setup card asks Claude (`claude-opus-5-5`, low effort) to explain that trade: what it bets on in two sentences, up to three risks and three things to watch, and one sentence on the evidence, with BhaavScope's research verdict as a pill beside it. Every answer is labelled **AI**, says the time of the data it read, and says **Not advice**. Any number in the answer that isn't in the trade's own data is flagged as unverified.
 
-- **Set it up:** put `ANTHROPIC_API_KEY=sk-ant-…` in `.env` (never commit it; the repo is public) and restart. Without a key nothing AI shows and Tradex works exactly as before. `/health` shows AI on or off, today's tokens and the last error.
-- **What is sent:** only that trade's numbers as the app shows them (setup, entry, stop, target, R:R, size, score parts, track record and evidence verdict, market regime, sector, results date, ban status; for Flow the strength, block, ladder and gate), plus Tradex's fixed research verdicts. Never your notes, name, email, other trades or account details. Claude is told to use no number that isn't in that data.
+- **Set it up:** put `ANTHROPIC_API_KEY=sk-ant-…` in `.env` (never commit it; the repo is public) and restart. Without a key nothing AI shows and BhaavScope works exactly as before. `/health` shows AI on or off, today's tokens and the last error.
+- **What is sent:** only that trade's numbers as the app shows them (setup, entry, stop, target, R:R, size, score parts, track record and evidence verdict, market regime, sector, results date, ban status; for Flow the strength, block, ladder and gate), plus BhaavScope's fixed research verdicts. Never your notes, name, email, other trades or account details. Claude is told to use no number that isn't in that data.
 - **Cost:** about 1,500 input tokens (≈1,150 of them the system prompt, cached after the first call) and a few hundred output tokens per explanation: roughly 1–2 US cents at Opus 5.5 prices. The same trade and data time is answered from the server's cache for the rest of the day at no cost. `AI_DAILY_TOKENS` (default 200 000) caps each user's tokens per IST day; usage is stored per user and day.
 
 ## Architecture
 
-Tradex is a Next.js 16 app (React 19, TypeScript). The server side runs in the same process: API routes, a disk cache and one connection to the Market Data Hub. The code is split into layers, and ESLint enforces the boundaries, so a wrong import fails the build.
+BhaavScope is a Next.js 16 app (React 19, TypeScript). The server side runs in the same process: API routes, a disk cache and one connection to the Market Data Hub. The code is split into layers, and ESLint enforces the boundaries, so a wrong import fails the build.
 
 ```
             ┌──────────────────────────── browser ────────────────────────────┐
@@ -240,7 +242,7 @@ Tradex is a Next.js 16 app (React 19, TypeScript). The server side runs in the s
 
 `src/hubOnly.test.ts` fails the build if code under `src/` mentions Fyers or NSE's download hosts, or if anything on the server but the hub client calls `fetch()`.
 
-**Broker rate limits** are the hub's job: it counts every broker call for every app connected to it. Tradex reads the hub's counters and paces its background work (the screener's live quotes, the Day High/Low sweep) to its share of the day; a meter in the top bar shows the hub's usage.
+**Broker rate limits** are the hub's job: it counts every broker call for every app connected to it. BhaavScope reads the hub's counters and paces its background work (the screener's live quotes, the Day High/Low sweep) to its share of the day; a meter in the top bar shows the hub's usage.
 
 **[ARCHITECTURE.md](ARCHITECTURE.md)** has the details: where to add things, the data engine, the hub endpoints, the daily-bar store and the backtester's fill rules, costs and limitations.
 
@@ -288,9 +290,9 @@ All settings live in `.env`. [`.env.example`](.env.example) documents each one.
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web push for alerts (optional; make them with `node scripts/vapid-keys.mjs`, never commit them) |
 | `METRICS_TOKEN` | Bearer token a Prometheus scraper uses for `/api/metrics` (otherwise a signed-in session is needed) |
 | `ANTHROPIC_API_KEY`, `AI_DAILY_TOKENS` | AI (optional): Claude's ✦ Explain on trades. Without the key every AI control is hidden. The cap is tokens per user per day (default 200 000). See [AI](#ai-optional) |
-| `TRADEX_PORT`, `TRADEX_BIND`, `TRADEX_URL`, `HUB_REF`, `TRADEX_VERSION`, `FYERS_*` | Docker Compose only: where Tradex is published, which hub to build, which release image to run, and the hub's broker login |
+| `TRADEX_PORT`, `TRADEX_BIND`, `TRADEX_URL`, `HUB_REF`, `TRADEX_VERSION`, `FYERS_*` | Docker Compose only: where BhaavScope is published, which hub to build, which release image to run, and the hub's broker login |
 
-**Why is a number old?** Open **`/health`** (also in the account menu, the ⌘K palette, and the top bar's hub dot → Market data panel). It shows the hub connection, how fresh each dataset is (the hub's NSE files and Tradex's own copies), the broker budget, every live socket between the broker and your browser, background jobs and the server's recent warnings and errors, with a plain-language list of what is stale and why. Its **Data quality** card lists what the hub's checks found after each evening import (missing sessions, files for the wrong date, price outliers, broker-vs-NSE closes, lot-size and F&O-list changes); new findings also flash in the terminal.
+**Why is a number old?** Open **`/health`** (also in the account menu, the ⌘K palette, and the top bar's hub dot → Market data panel). It shows the hub connection, how fresh each dataset is (the hub's NSE files and BhaavScope's own copies), the broker budget, every live socket between the broker and your browser, background jobs and the server's recent warnings and errors, with a plain-language list of what is stale and why. Its **Data quality** card lists what the hub's checks found after each evening import (missing sessions, files for the wrong date, price outliers, broker-vs-NSE closes, lot-size and F&O-list changes); new findings also flash in the terminal.
 
 In the Docker image, `DATABASE_URL` is `file:/data/tradex.db` and `.cache/` points into the `/data` volume.
 
@@ -298,7 +300,7 @@ Runtime data is written to `.cache/`, which is git-ignored: the candle cache `ma
 
 ## Roadmap
 
-Tradex is young. These are the next things that would help most, and good places to contribute:
+BhaavScope is young. These are the next things that would help most, and good places to contribute:
 
 - [ ] **Backtest comparisons.** "Enter at close" vs "wait for strength", and parameter sweeps with walk-forward validation.
 - [ ] **Futures-native data.** Continuous futures series with roll handling instead of cash prices as a proxy.

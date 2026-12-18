@@ -16,7 +16,7 @@ const decode = (value: string) => {
 
 export async function generateMetadata({ params }: { params: Promise<{ signal: string }> }): Promise<Metadata> {
   const signal = findSignal(decode((await params).signal));
-  return { title: `${signal ? signal.name : "Report card"} · Report card · Tradex`, description: signal?.summary };
+  return { title: `${signal ? signal.name : "Report card"} · Report card · BhaavScope`, description: signal?.summary };
 }
 
 export default async function LabCard({ params, searchParams }: { params: Promise<{ signal: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

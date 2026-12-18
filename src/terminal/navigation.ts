@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { updateActiveCell, updateScreener, useTerminal } from "./store";
 import { hrefOf, type AppPage, type DockView } from "./shellModel";
 
-// Moving between Tradex's pages (#191) from anywhere, React or not: the shell
+// Moving between BhaavScope's pages (#191) from anywhere, React or not: the shell
 // registers the router (setNavigator) and helpers such as openDockView call
 // goTo. Also the chart's arrival: a stock opened on the Chart page from Trading
 // or Portfolio, which is the only time the chart shows that list's trade levels

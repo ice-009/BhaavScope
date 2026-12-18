@@ -1,4 +1,4 @@
-# Use a signed release image of Tradex instead of building it from this checkout:
+# Use a signed release image of BhaavScope instead of building it from this checkout:
 #
 #   docker compose -f compose.yaml -f compose.release.yaml up -d
 #

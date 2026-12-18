@@ -1,5 +1,5 @@
 // Wording for end-of-day mode: the Market Data Hub runs without a broker
-// (market-data-hub#32), so Tradex has NSE's daily files only. Shared by the
+// (market-data-hub#32), so BhaavScope has NSE's daily files only. Shared by the
 // banner, the top bar and the Market data panel.
 
 export const END_OF_DAY_LABEL = "End-of-day data (no broker connected)";

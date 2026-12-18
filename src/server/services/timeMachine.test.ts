@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 // D rewritten, a stock joining the F&O list and another leaving it, a 1:1 bonus
 // whose adjustment rescales the hub's bars before D, a ban, a lot change and a
 // results date after D) — and must come out the same. The fake hub also ignores
-// the `to` of every candle request, so cutting the bars off at D is Tradex's
+// the `to` of every candle request, so cutting the bars off at D is BhaavScope's
 // own doing, not the hub's.
 
 const DAY = 86_400_000;

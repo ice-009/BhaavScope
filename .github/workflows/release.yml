@@ -1,6 +1,6 @@
 name: Release image
 
-# Publishes the Tradex image to GHCR for a version tag (v0.2.0 → :0.2.0, :0.2
+# Publishes the BhaavScope image to GHCR for a version tag (v0.2.0 → :0.2.0, :0.2
 # and :latest; pre-releases like v0.2.0-rc.1 don't move :latest), for
 # linux/amd64 and linux/arm64, with an SBOM and build provenance, and signs it
 # with cosign keyless (Sigstore, using this workflow's GitHub OIDC identity).
@@ -44,7 +44,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
           labels: |
-            org.opencontainers.image.title=Tradex
+            org.opencontainers.image.title=BhaavScope
             org.opencontainers.image.licenses=MIT
 
       - id: build
