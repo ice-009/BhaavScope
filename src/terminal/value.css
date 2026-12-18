@@ -570,3 +570,32 @@
 .tx-val-page .tx-section { display: flex; flex-direction: column; gap: var(--sp-2); }
 .tx-val-controls .tx-val-field { min-width: 0; max-width: 100%; }
 .tx-val-field .tx-segmented { flex-wrap: wrap; }
+
+/* Holdings (Portfolio › Holdings, ValueHoldings.tsx) */
+.tx-hold-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2) var(--sp-3); }
+.tx-hold-add .tx-input { width: 140px; }
+.tx-hold-add .tx-val-field:first-child .tx-input { width: 170px; }
+.tx-hold-error { flex-basis: 100%; margin: 0; color: var(--neg); font-size: var(--fs-sm); }
+.tx-hold-totals { margin-top: var(--sp-2); }
+.tx-hold-stock { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.tx-hold table td small { display: block; color: inherit; font-size: var(--fs-xs); opacity: 0.8; }
+.tx-hold tr.is-openable { cursor: pointer; }
+.tx-hold tr.is-openable:hover td { background: var(--surface-2); }
+.tx-hold-edit { width: 90px; height: 26px; }
+.tx-hold-actions { white-space: nowrap; text-align: right; }
+.tx-hold-actions .tx-hold-error { display: block; white-space: normal; }
+.tx-hold-sub { margin: var(--sp-2) 0 0; color: var(--text-muted); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.tx-hold-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+.tx-hold-chip { padding: 2px var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text-muted); font: inherit; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; cursor: pointer; }
+.tx-hold-chip b { color: var(--text); font-weight: var(--fw-semibold); }
+.tx-hold-chip:hover:not(:disabled) { background: var(--surface-2); }
+.tx-hold-chip:disabled { cursor: default; }
+.tx-hold-note { margin: 0; font-size: var(--fs-xs); }
+.tx-hold .is-num.tone-pos { color: var(--pos); }
+.tx-hold .is-num.tone-neg { color: var(--neg); }
+@container valmain (max-width: 820px) { .tx-hold .tx-table .is-p3 { display: none; } }
+@container valmain (max-width: 600px) { .tx-hold .tx-table .is-p2 { display: none; } }
+@container valmain (max-width: 600px) {
+  .tx-hold .tx-val-name { min-width: 0; max-width: 110px; }
+  .tx-hold-stock .tx-logo { display: none; }
+}

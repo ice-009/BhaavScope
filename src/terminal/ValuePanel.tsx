@@ -14,6 +14,7 @@ import { ValueDrawer } from "./ValueDrawer";
 import { ValueMap } from "./ValueMap";
 import { ValueOverview, type OverviewTarget } from "./ValueOverview";
 import { ValuePlan } from "./ValuePlan";
+import { ValueHoldings } from "./ValueHoldings";
 import { ValueExplore, ValueMarket, ValueShortlists, indexRows, presetExplore, presetList } from "./ValueTabs";
 import { ValueThemes } from "./ValueThemes";
 import type { OpenStock } from "./ValueTable";
@@ -24,7 +25,8 @@ import { dayLabel, type ExploreFilters } from "./valueModel";
 
 // The Value panel (issue #105): a full-market, long-term value + quality
 // shortlist with a model portfolio and an entry plan, in the bottom dock.
-// Tabs: Overview (today's best ideas and the market's temperature), Plan,
+// Tabs: Overview (today's best ideas and the market's temperature), Holdings
+// (what you own, ValueHoldings.tsx; works without the screen), Plan,
 // Shortlists, Dips (good businesses pulled back to a support, issue #113),
 // Explore (every scored company), Map (value vs quality, and
 // sectors), Themes, Market (index valuations and factor returns) and Compare
@@ -34,9 +36,10 @@ import { dayLabel, type ExploreFilters } from "./valueModel";
 // src/client/valueFeed.ts (Time Machine-aware). The engine is src/core/value;
 // see docs/value-screen.md.
 
-type Tab = "overview" | "plan" | "lists" | "dips" | "explore" | "map" | "themes" | "market" | "compare";
+type Tab = "overview" | "holdings" | "plan" | "lists" | "dips" | "explore" | "map" | "themes" | "market" | "compare";
 const TABS: Array<{ id: Tab; label: string; title: string }> = [
   { id: "overview", label: "Overview", title: "Today's best ideas, the market's temperature and the shortlists at a glance" },
+  { id: "holdings", label: "Holdings", title: "What you own: its value, P&L, sectors and how it lines up with the model portfolio" },
   { id: "plan", label: "Plan", title: "A model portfolio for your capital and risk profile, with an entry plan" },
   { id: "lists", label: "Shortlists", title: "Large caps, mid & small caps, financials, quality on sale, cyclicals" },
   { id: "dips", label: "Dips", title: "Good businesses pulled back to a support level (read the evidence first)" },
@@ -183,7 +186,9 @@ export function ValuePanel() {
       <div className="tx-val-body">
         <TabPanel tabsId="value-views" value={tab} className="tx-val-main">
           <div ref={mainRef} className="tx-val-content">
-            {screen ? (
+            {tab === "holdings" ? (
+              <ValueHoldings screen={screen} rows={rows} onOpen={open} selected={symbol} />
+            ) : screen ? (
               <>
                 {tab === "overview" && <ValueOverview screen={screen} rows={rows} onOpen={open} onGo={(target: OverviewTarget) => setTab(target)} onShowList={showList} pastDay={pastDay} />}
                 {tab === "plan" && <ValuePlan screen={screen} rows={rows} onOpen={open} selected={symbol} />}
