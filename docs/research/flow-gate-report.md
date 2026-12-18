@@ -33,7 +33,7 @@ then whether it reached the first target, hit the stop or ran to 15:15.
   because no verdict existed. `FLOW_GATE` now records this verdict, so the evidence card shows why.
   Completing the data, which needs a hub backfill of 5-minute bars for the 18 former members, would
   make the registered sample large enough to decide. With a −0.30R mean over 1,978 trades in the
-  available universe, though, a pass for v1 is not plausible. This matches Tradex's earlier finding
+  available universe, though, a pass for v1 is not plausible. This matches BhaavScope's earlier finding
   of no intraday edge in ORB, VWAP and gap setups.
 
 ## What was run

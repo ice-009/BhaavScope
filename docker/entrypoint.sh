@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tradex container start: prepare the data volume, load the secrets, bring the
+# BhaavScope container start: prepare the data volume, load the secrets, bring the
 # accounts database up to the current schema, then run the server ("$@").
 set -eu
 

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Tradex gets all its market data from a Market Data Hub. This guards it:
+// BhaavScope gets all its market data from a Market Data Hub. This guards it:
 //  - no code under src/ talks about Fyers or NSE's download hosts (comments
 //    are allowed, e.g. citing where a cost or tick-size rule comes from);
 //  - on the server, the hub client is the only code that calls fetch() for

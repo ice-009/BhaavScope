@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 // full-screen app (and, on iPadOS 16.4+, lets it show notifications).
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Tradex Charts",
-    short_name: "Tradex",
+    name: "BhaavScope Charts",
+    short_name: "BhaavScope",
     description: "Charts, screeners and trade setups for NSE stocks.",
     start_url: "/",
     display: "standalone",

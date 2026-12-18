@@ -103,7 +103,7 @@ function IdeaDialog({ prefill }: { prefill: IdeaPrefill }) {
               </>
             )}
           </div>
-          <p className="tx-idea-note">Tracked, not traded: Tradex scores it from the next sessions&rsquo; prices.</p>
+          <p className="tx-idea-note">Tracked, not traded: BhaavScope scores it from the next sessions&rsquo; prices.</p>
           {error && (
             <p className="tx-idea-error" role="alert">
               {error}

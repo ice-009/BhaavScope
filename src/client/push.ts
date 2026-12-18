@@ -3,9 +3,9 @@ import { api } from "@/client/api";
 
 // Web push in this browser (issue #35): the service worker (public/sw.js)
 // shows the server's alerts and morning brief as system notifications while
-// Tradex is closed. Subscribing needs the server's VAPID public key (from the
+// BhaavScope is closed. Subscribing needs the server's VAPID public key (from the
 // alert settings) and a click (the browser asks for permission). Push needs
-// https (or localhost); iPhone and iPad need Tradex added to the Home Screen.
+// https (or localhost); iPhone and iPad need BhaavScope added to the Home Screen.
 
 const SW_URL = "/sw.js";
 

@@ -11,7 +11,7 @@ import { Button, DataTable, EmptyState, Glyph, Pill, ProgressRing, Section, Stat
 import { PageBar } from "./PageBar";
 
 // /health: answers "why is this number old?" — the hub connection, how fresh
-// each dataset is (the hub's and Tradex's own copies), the broker budget, every
+// each dataset is (the hub's and BhaavScope's own copies), the broker budget, every
 // socket between the broker and this browser, background jobs and the
 // server's recent warnings and errors, and the hub's data-quality findings.
 // Read-only; refreshes every 15 s. On the kit (#146): the terminal's page bar,
@@ -257,7 +257,7 @@ function BudgetCard({ report }: { report: HealthReport; now: number }) {
       title="Broker request budget"
       className="is-third"
       meta={<Pill>{budget.plan === "prime" ? "Prime" : "Standard"}</Pill>}
-      info="Shared by every app on the hub. Tradex paces the screener's live quotes and the Day High/Low sweep from what's left of the day."
+      info="Shared by every app on the hub. BhaavScope paces the screener's live quotes and the Day High/Low sweep from what's left of the day."
     >
       <div className="tx-page-rings">
         <Meter label="Today" used={budget.usedToday} cap={budget.dayCap} />
@@ -301,7 +301,7 @@ function LiveCard({ report, now }: { report: HealthReport; now: number }) {
         </li>
         <li>
           <span className={cx("tx-page-dot", `tone-${streamTone}`)} aria-hidden="true" />
-          <strong>Hub → Tradex</strong>
+          <strong>Hub → BhaavScope</strong>
           <span className="tx-page-sub">
             {hubStream ? (
               <>
@@ -315,7 +315,7 @@ function LiveCard({ report, now }: { report: HealthReport; now: number }) {
         </li>
         <li>
           <span className={cx("tx-page-dot", `tone-${marketTone}`)} aria-hidden="true" />
-          <strong>Tradex → browsers</strong>
+          <strong>BhaavScope → browsers</strong>
           <span className="tx-page-sub">
             {market.mode}
             {market.source ? ` via ${market.source}` : ""} · {market.subscribers} open stream{market.subscribers === 1 ? "" : "s"} · {market.live} live, {market.polled} polled · last tick {ago(market.lastTickAt, now)}
@@ -362,7 +362,7 @@ function Datasets({ datasets, now }: { datasets: DatasetHealth[]; now: number })
                     <td className="is-wrap">
                       <strong>{dataset.label}</strong>
                       <span className="tx-page-sub">
-                        {dataset.owner === "hub" ? "Hub" : "Tradex"} · {dataset.usedBy}
+                        {dataset.owner === "hub" ? "Hub" : "BhaavScope"} · {dataset.usedBy}
                       </span>
                     </td>
                     <td>
@@ -520,7 +520,7 @@ function ServerCard({ report, now }: { report: HealthReport; now: number }) {
   const { tradex } = report;
   return (
     <Section
-      title="Tradex server"
+      title="BhaavScope server"
       className="is-half"
       info={
         <>

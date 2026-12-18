@@ -1,10 +1,10 @@
 // Pacing work against the broker request budget a Market Data Hub keeps.
 //
 // The hub is the only process that talks to the broker; it counts every call
-// and reports its counters in GET /v1/status (`broker.budget`). Tradex asks the
+// and reports its counters in GET /v1/status (`broker.budget`). BhaavScope asks the
 // hub for quotes on behalf of the screener's live refresh and the Day High/Low
 // sweep, and paces those requests from what is left of the hub's day, so one
-// Tradex can't spend the budget every other app on the hub shares.
+// BhaavScope can't spend the budget every other app on the hub shares.
 //
 // The broker's data-API limits (from 16 Oct 2026):
 //   Standard:   5 / second,  50 / minute,    5,000 / day; 50 symbols per quote call;  100 socket symbols

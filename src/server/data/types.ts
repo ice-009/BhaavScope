@@ -1,6 +1,6 @@
 // The contract every market-data source implements. The data engine
 // (./engine.ts) and the market stream (./stream.ts) only talk to sources
-// through this interface. Tradex has two: the Market Data Hub (./sources/hub.ts)
+// through this interface. BhaavScope has two: the Market Data Hub (./sources/hub.ts)
 // and labelled sample data (./sources/sample.ts) for running without one.
 //
 // Symbols are the app's own: "RELIANCE", "NIFTY", or a stock-futures contract

@@ -210,7 +210,7 @@ lists. It returned +1.8% for the balanced profile. That is the same noise band.
   But the quintile spreads stayed insignificant (t < 1 for 35/30/10/25). The gain
   vanished in Jul 2024 – Jun 2025, when momentum itself failed. And it would turn
   the value screen into a momentum screen on 3.5 years of data. Momentum's place
-  is well documented elsewhere (NSE's momentum indices; Tradex's own
+  is well documented elsewhere (NSE's momentum indices; BhaavScope's own
   [residual-momentum.md](residual-momentum.md)). Revisit when the hub's
   statements reach back further.
 - **The excluding flags.** `cash_conv`, `weak_fscore`, `accruals` and `mscore`

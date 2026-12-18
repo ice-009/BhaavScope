@@ -1,4 +1,4 @@
-// The Tradex UI kit (#145): the shared panel components every section is built
+// The BhaavScope UI kit (#145): the shared panel components every section is built
 // from. Import from "@/terminal/kit" only (not the files inside). The styles
 // are in kit.css, loaded once by the root layout; components take tokens from
 // src/app/globals.css. Usage and rules: "UI kit" in ARCHITECTURE.md; every

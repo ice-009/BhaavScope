@@ -1,5 +1,5 @@
 // Market Data Hub settings (see .env.example). With HUB_URL and HUB_KEY set,
-// Tradex gets all its market data from the hub; without them it has only
+// BhaavScope gets all its market data from the hub; without them it has only
 // labelled sample data.
 // Pure: reads only the env object it's given.
 
@@ -21,7 +21,7 @@ const warnOnce = (message: string) => {
   log.warn(message);
 };
 
-/** The hub settings, or null when the hub isn't configured (Tradex then shows sample data and "Connect a Market Data Hub"). */
+/** The hub settings, or null when the hub isn't configured (BhaavScope then shows sample data and "Connect a Market Data Hub"). */
 export function hubConfig(env: Record<string, string | undefined> = process.env): HubConfig | null {
   const raw = env.HUB_URL?.trim();
   const key = env.HUB_KEY?.trim();

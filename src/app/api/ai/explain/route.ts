@@ -6,7 +6,7 @@ import { authed } from "@/server/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** "Explain this trade": Claude on the trade's own Tradex numbers (an AiExplainRequest), cached per trade and as-of for the day. */
+/** "Explain this trade": Claude on the trade's own BhaavScope numbers (an AiExplainRequest), cached per trade and as-of for the day. */
 export const POST = authed(
   "AI explain",
   "Unable to explain this trade right now.",

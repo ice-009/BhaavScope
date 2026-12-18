@@ -63,8 +63,8 @@ export function TopBar({ page, onLayoutDialog }: { page: AppPage; onLayoutDialog
 
   return (
     <header className="tx-topbar">
-      <div className="tx-brand" title="Tradex">
-        TX
+      <div className="tx-brand" title="BhaavScope">
+        Bh
       </div>
 
       <PageNav page={page} />

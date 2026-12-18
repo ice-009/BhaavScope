@@ -718,7 +718,7 @@ export class ChartEngine {
       ctx.textAlign = "right";
       ctx.font = this.theme.font;
       ctx.fillStyle = this.theme.text;
-      ctx.fillText("Tradex Charts", this.width - 10, header / 2);
+      ctx.fillText("BhaavScope Charts", this.width - 10, header / 2);
     }
     this.mouse = mouse;
     this.hoveredId = hovered;

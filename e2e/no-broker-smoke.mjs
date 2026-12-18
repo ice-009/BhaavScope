@@ -1,5 +1,5 @@
-// Checks a running Tradex whose Market Data Hub has no broker (end-of-day mode,
-// market-data-hub#32): signs up and in, then asserts that Tradex says
+// Checks a running BhaavScope whose Market Data Hub has no broker (end-of-day mode,
+// market-data-hub#32): signs up and in, then asserts that BhaavScope says
 // "End-of-day data (no broker connected)", draws daily charts from the hub,
 // explains why intraday charts are off, quotes the last close, runs the
 // screener and a backtest, and that the daily plan answers. CI's `docker` job runs it against `docker compose up` with no
@@ -56,7 +56,7 @@ check([200, 302].includes(signin.status) && [...cookies.keys()].some((name) => n
 const usage = await json("/api/broker/usage");
 check(usage.hub.reachable && usage.hub.endOfDay === true, "the hub is reachable and in end-of-day mode", usage.hub);
 const status = await json("/api/broker/status");
-check(status.label === "End-of-day data (no broker connected)", `Tradex says "${status.label}"`, status);
+check(status.label === "End-of-day data (no broker connected)", `BhaavScope says "${status.label}"`, status);
 
 // ------------------------------------------------------------------ charts
 

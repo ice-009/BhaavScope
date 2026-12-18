@@ -54,8 +54,8 @@ export default function SignUp() {
     <div className="app-screen auth-shell">
       <div className="auth-card reveal">
         <div className="auth-brand">
-          <span className="nav-logo">TX</span>
-          Tradex
+          <span className="nav-logo">Bh</span>
+          BhaavScope
         </div>
         <h1 className="auth-title">Create your account</h1>
         <p className="auth-sub">Charts, screener and trade setups for NSE stocks and futures.</p>

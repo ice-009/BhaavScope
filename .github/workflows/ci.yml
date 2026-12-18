@@ -119,9 +119,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The one-command install: builds the Tradex image and the hub (from its
+  # The one-command install: builds the BhaavScope image and the hub (from its
   # repo), starts the stack with no .env and no broker keys, and checks that
-  # Tradex is up, runs as non-root, holds a working hub key, works in the hub's
+  # BhaavScope is up, runs as non-root, holds a working hub key, works in the hub's
   # end-of-day mode (charts, quotes, screens, backtests, plan), and keeps its
   # data across a restart. NSE is replaced by e2e/nse-stub.mjs
   # (e2e/compose.no-broker.yaml), so CI makes no request to NSE.
@@ -141,7 +141,7 @@ jobs:
         run: |
           test ! -e .env
           docker compose up -d --build
-      - name: Tradex is healthy and connected to the hub
+      - name: BhaavScope is healthy and connected to the hub
         run: |
           wait_healthy() {
             for i in $(seq 1 90); do

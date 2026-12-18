@@ -2,7 +2,7 @@
 //
 // The Market Data Hub serves one continuous series per company across its
 // ticker renames (INFY includes INFOSYSTCH before June 2011; market-data-hub
-// #22 and #35). `historyGaps` is how Tradex checks that what it holds really is
+// #22 and #35). `historyGaps` is how BhaavScope checks that what it holds really is
 // continuous: a session the market traded, inside the stock's own span, that
 // the series lacks — across a rename that is the join failing
 // (ice-009/tradex-public#16).

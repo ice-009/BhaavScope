@@ -10,7 +10,7 @@ import { isDayKey, verdictPill, type FactsContext } from "./aiFacts";
 import "./ai.css";
 
 // ✦ Explain (#161): a small button on a trade that opens a popover with
-// Claude's reading of that trade's own Tradex numbers: a two-sentence thesis,
+// Claude's reading of that trade's own BhaavScope numbers: a two-sentence thesis,
 // up to three risks and three things to watch, and one sentence on the
 // evidence with the research verdict as a pill beside it. Labelled "AI" with
 // the data's as-of time, and "Not advice". Renders nothing unless the server
@@ -157,7 +157,7 @@ function Body({ answer, verdict, onRetry }: { answer: Answer; verdict: string | 
       <Pill tone="accent" icon={<span aria-hidden="true">✦</span>}>
         AI
       </Pill>
-      <small>{asOf ? `from Tradex data as of ${asOfLabel(asOf)}${cached ? " · saved answer" : ""}` : "from Tradex data"}</small>
+      <small>{asOf ? `from BhaavScope data as of ${asOfLabel(asOf)}${cached ? " · saved answer" : ""}` : "from BhaavScope data"}</small>
     </div>
   );
   const foot = <small className="tx-ai-foot">Not advice. Claude can be wrong: check the numbers.</small>;
@@ -212,7 +212,7 @@ function Body({ answer, verdict, onRetry }: { answer: Answer; verdict: string | 
         {explanation.evidence}
       </p>
       {unverified.length > 0 && (
-        <Pill tone="warn" icon={<Glyph.warning size={12} />} title="These numbers aren't in Tradex's data for this trade: Claude may have made them up.">
+        <Pill tone="warn" icon={<Glyph.warning size={12} />} title="These numbers aren't in BhaavScope's data for this trade: Claude may have made them up.">
           Unverified: {unverified.join(", ")}
         </Pill>
       )}

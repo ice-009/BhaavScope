@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: What problem would it solve?
-      description: How you trade or shortlist today, and where Tradex gets in the way.
+      description: How you trade or shortlist today, and where BhaavScope gets in the way.
     validations:
       required: true
   - type: textarea

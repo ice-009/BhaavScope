@@ -1,5 +1,5 @@
 /* ============================================================
-   Tradex UI kit (#145): styles for src/terminal/kit. Loaded once by the
+   BhaavScope UI kit (#145): styles for src/terminal/kit. Loaded once by the
    root layout, after globals.css. Tokens only (colour, type, space,
    radius, height, motion from globals.css): no hex, no rgb, no stray
    pixel sizes for colour or type. kitCss.test.ts checks the colours.

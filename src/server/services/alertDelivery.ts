@@ -121,7 +121,7 @@ export async function sendTestMessage(email: string, channel: "telegram" | "push
     const token = telegramToken(row);
     if (!token || !row.telegramChatId) results.telegram = row.telegramToken && !token ? "The stored token can't be read: enter it again." : "Enter the bot token and chat id first.";
     else {
-      const text = `✅ *${escapeMarkdownV2("Tradex test message")}*\n${escapeMarkdownV2("Alerts and the 08:45 brief from your Tradex will come here. Only you get them.")}`;
+      const text = `✅ *${escapeMarkdownV2("BhaavScope test message")}*\n${escapeMarkdownV2("Alerts and the 08:45 brief from your BhaavScope will come here. Only you get them.")}`;
       const result = await sendTelegram(token, row.telegramChatId, text);
       results.telegram = result.ok ? "sent" : result.error;
       if (!result.ok) log.info("Alerts: Telegram test failed", { userId, kind: result.kind });
@@ -129,7 +129,7 @@ export async function sendTestMessage(email: string, channel: "telegram" | "push
   }
   if (channel !== "telegram") {
     const subscriptions = await prisma.pushSubscription.findMany({ where: { userId } });
-    results.push = !vapidKeys() ? "Web push isn't set up on this server." : !subscriptions.length ? "No browser has turned push on." : await pushAll(userId, subscriptions, { title: "Tradex test notification", body: "Alerts from your Tradex will appear like this.", url: "/", tag: "tradex-test" });
+    results.push = !vapidKeys() ? "Web push isn't set up on this server." : !subscriptions.length ? "No browser has turned push on." : await pushAll(userId, subscriptions, { title: "BhaavScope test notification", body: "Alerts from your BhaavScope will appear like this.", url: "/", tag: "tradex-test" });
   }
   return { ok: Object.values(results).some((value) => value === "sent" || value.startsWith("sent")), results };
 }
