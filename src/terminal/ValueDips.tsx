@@ -35,7 +35,7 @@ import { dayLabel, num, pct, price } from "./valueModel";
 // engine's note, and opens on the chart with its supports drawn
 // (chartSupports.ts). DipSection is the stock drawer's version.
 
-const EVIDENCE_URL = "https://github.com/ice-009/tradex-public/blob/main/docs/research/dips.md";
+const EVIDENCE_URL = "https://github.com/ice-009/BhaavScope/blob/main/docs/research/dips.md";
 /** Groups off the dip list (pullbacks, broken, knives) can run long: this many show before "Show all". */
 const SHOWN = 12;
 

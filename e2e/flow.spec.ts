@@ -305,7 +305,7 @@ test("Flow evidence shows the gate verdict and says a small forward record prove
   const gateCard = flow.getByRole("region", { name: "Research gate" });
   await expect(gateCard).toContainText("Inconclusive · engine v1 · 2026-12-09");
   await expect(gateCard.getByRole("row", { name: /H1/ })).toContainText("−0.39");
-  await expect(gateCard.getByRole("link", { name: "docs/research/flow-gate-report.md" })).toHaveAttribute("href", /tradex-public\/blob\/main\/docs\/research\/flow-gate-report\.md$/);
+  await expect(gateCard.getByRole("link", { name: "docs/research/flow-gate-report.md" })).toHaveAttribute("href", /BhaavScope\/blob\/main\/docs\/research\/flow-gate-report\.md$/);
   const record = flow.getByRole("region", { name: "Forward record" });
   await expect(record).toContainText("Filled1");
   await expect(record).toContainText("50% of 2 scored");

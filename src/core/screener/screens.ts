@@ -181,7 +181,7 @@ const S = {
   loMamayskyWang: { label: "Lo, Mamaysky & Wang (2000), Foundations of Technical Analysis, J. Finance 55(4) — automatic pattern detection; some patterns carry incremental information", url: "https://www.nber.org/system/files/working_papers/w7613/w7613.pdf" },
   darvas: { label: "Darvas box — buy above the box top, stop at the box bottom (summary)", url: "https://www.sharescope.co.uk/sharescope_tutorial33.jsp" },
   turtle: { label: "The Original Turtle Trading Rules — 20-day breakout, 2N stop, 10-day exit", url: "https://www.turtletrader.com/turtle-trading/" },
-  bigUpDays: { label: "BhaavScope research — big up-days on the NSE cash market, 2010–2026 (breakout vs bounce; issue #121)", url: "https://github.com/ice-009/tradex-public/blob/main/docs/research/jump-check.md" },
+  bigUpDays: { label: "BhaavScope research — big up-days on the NSE cash market, 2010–2026 (breakout vs bounce; issue #121)", url: "https://github.com/ice-009/BhaavScope/blob/main/docs/research/jump-check.md" },
 } satisfies Record<string, Source>;
 
 const liquid = (crore: number): Rule => ({

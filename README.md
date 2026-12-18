@@ -4,7 +4,7 @@
 
 **Open-source NSE stock screener and futures backtesting terminal**
 
-[![CI](https://github.com/ice-009/tradex-public/actions/workflows/ci.yml/badge.svg)](https://github.com/ice-009/tradex-public/actions/workflows/ci.yml)
+[![CI](https://github.com/ice-009/BhaavScope/actions/workflows/ci.yml/badge.svg)](https://github.com/ice-009/BhaavScope/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node](https://img.shields.io/badge/node-%E2%89%A520.9-339933?logo=node.js&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=next.js)
@@ -16,7 +16,7 @@
 
 Which NSE stocks matched a breakout screen today? How did the same rule perform after brokerage, taxes and slippage? **BhaavScope** puts the chart, setup score and portfolio backtest side by side. Compare the equity curve with NIFTY, inspect the out-of-sample results and journal trades. Orders stay in your broker’s app.
 
-Formerly **Tradex**. Existing installs keep their Docker service names, volumes, environment variables and browser settings. The repository and release images still use `tradex-public`.
+Formerly **Tradex**. Existing installs keep their Docker service names, volumes, environment variables and browser settings. The repository was renamed from `tradex-public`; GitHub redirects the old links.
 
 ![Terminal: chart with the trade plan, screener and setup card](docs/screenshots/terminal.png)
 
@@ -71,8 +71,8 @@ Formerly **Tradex**. Existing installs keep their Docker service names, volumes,
 You don't need a broker account to try BhaavScope. With Docker installed:
 
 ```bash
-git clone https://github.com/ice-009/tradex-public.git
-cd tradex-public
+git clone https://github.com/ice-009/BhaavScope.git
+cd BhaavScope
 docker compose up -d        # first run builds BhaavScope and its Market Data Hub (a few minutes)
 ```
 
@@ -88,8 +88,8 @@ Open http://localhost:3000, create a local account and sign in. With no `.env` a
 **Requirements:** Docker Engine 25 or newer with Compose v2.24+ (Docker Desktop 4.27+).
 
 ```bash
-git clone https://github.com/ice-009/tradex-public.git
-cd tradex-public
+git clone https://github.com/ice-009/BhaavScope.git
+cd BhaavScope
 docker compose up -d        # first run builds BhaavScope and the Market Data Hub (a few minutes)
 ```
 
@@ -101,7 +101,7 @@ Open http://localhost:3000, create a local account and sign in. Nothing has to b
 - **Updating:** `git pull && docker compose up -d --build` rebuilds BhaavScope and pulls the hub's latest `main` (`HUB_REF` pins a branch, tag or commit). The accounts database is brought up to the new schema on start.
 - **Hub admin:** `docker compose exec hub node dist/cli.js keys list` (or `data status`, `data backfill --tf 1d --years 5`, …). See the [hub's README](https://github.com/ice-009/market-data-hub#readme).
 
-**Release images.** Each version tag publishes a signed multi-arch image (`linux/amd64`, `linux/arm64`) to `ghcr.io/ice-009/tradex-public`, with an SBOM and build provenance. To run one instead of building from the checkout (`TRADEX_VERSION` in `.env` pins a release):
+**Release images.** Each version tag publishes a signed multi-arch image (`linux/amd64`, `linux/arm64`) to `ghcr.io/ice-009/bhaavscope`, with an SBOM and build provenance. To run one instead of building from the checkout (`TRADEX_VERSION` in `.env` pins a release):
 
 ```bash
 docker compose -f compose.yaml -f compose.release.yaml up -d
@@ -110,8 +110,8 @@ docker compose -f compose.yaml -f compose.release.yaml up -d
 Images are signed with [cosign](https://docs.sigstore.dev/) keyless signing by the release workflow. Verify before running:
 
 ```bash
-cosign verify ghcr.io/ice-009/tradex-public:latest \
-  --certificate-identity-regexp '^https://github\.com/ice-009/tradex-public/\.github/workflows/release\.yml@refs/tags/v' \
+cosign verify ghcr.io/ice-009/bhaavscope:latest \
+  --certificate-identity-regexp '^https://github\.com/ice-009/BhaavScope/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -120,8 +120,8 @@ cosign verify ghcr.io/ice-009/tradex-public:latest \
 **Requirements:** Node.js 20.9 or newer, and npm.
 
 ```bash
-git clone https://github.com/ice-009/tradex-public.git
-cd tradex-public
+git clone https://github.com/ice-009/BhaavScope.git
+cd BhaavScope
 npm install                 # also generates the Prisma client
 cp .env.example .env        # then set NEXTAUTH_SECRET (openssl rand -base64 32), HUB_URL and HUB_KEY
 npm run db:setup            # creates the local SQLite database
@@ -308,7 +308,7 @@ BhaavScope is young. These are the next things that would help most, and good pl
 - [ ] **More brokers** — in the [Market Data Hub](https://github.com/ice-009/market-data-hub), so every app on it gets them.
 - [ ] A light theme, and more indicators and drawing tools.
 
-Have an idea? [Open an issue](https://github.com/ice-009/tradex-public/issues/new/choose).
+Have an idea? [Open an issue](https://github.com/ice-009/BhaavScope/issues/new/choose).
 
 ## Contributing
 

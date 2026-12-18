@@ -1,5 +1,5 @@
 // Rebuilding IIM Ahmedabad's Indian momentum (WML) and market factors from
-// our own daily history (ice-009/tradex-public#25), to compare with the
+// our own daily history (ice-009/BhaavScope#25), to compare with the
 // factors they publish (https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/).
 // A close match says our adjusted, survivorship-free archive is sound; the
 // months where it doesn't point at data bugs.

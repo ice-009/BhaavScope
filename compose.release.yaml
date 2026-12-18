@@ -6,6 +6,6 @@
 # Verify the signature first (README, "Release images").
 services:
   tradex:
-    image: ghcr.io/ice-009/tradex-public:${TRADEX_VERSION:-latest}
+    image: ghcr.io/ice-009/bhaavscope:${TRADEX_VERSION:-latest}
     build: !reset null
     pull_policy: missing

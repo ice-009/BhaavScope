@@ -5,7 +5,7 @@
 // #22 and #35). `historyGaps` is how BhaavScope checks that what it holds really is
 // continuous: a session the market traded, inside the stock's own span, that
 // the series lacks — across a rename that is the join failing
-// (ice-009/tradex-public#16).
+// (ice-009/BhaavScope#16).
 //
 // NIFTY's daily history comes from NSE's index file, which starts in 2012;
 // before that the hub has a synthetic equal-weight NIFTY 50 basket built from

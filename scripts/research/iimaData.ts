@@ -80,7 +80,7 @@ const IIMA_FILES = {
 } as const;
 
 async function fetchText(url: string, headers: Record<string, string> = {}): Promise<string> {
-  const response = await fetch(url, { headers: { "User-Agent": "tradex-research (github.com/ice-009/tradex-public)", ...headers }, signal: AbortSignal.timeout(60_000) });
+  const response = await fetch(url, { headers: { "User-Agent": "tradex-research (github.com/ice-009/BhaavScope)", ...headers }, signal: AbortSignal.timeout(60_000) });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   return response.text();
 }

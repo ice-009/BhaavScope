@@ -1,6 +1,6 @@
 # IIMA factor check: is our history sound?
 
-Issue [#25](https://github.com/ice-009/tradex-public/issues/25). We rebuild the momentum factor (WML) and the
+Issue [#25](https://github.com/ice-009/BhaavScope/issues/25). We rebuild the momentum factor (WML) and the
 market factor from the Market Data Hub's NSE archive and compare them with the Indian Fama-French and momentum
 factors that IIM Ahmedabad publishes
 ([data library](https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/), release 2025-12, October 1993 →

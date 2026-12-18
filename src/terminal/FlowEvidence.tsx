@@ -12,7 +12,7 @@ import { forwardVerdict, GATE_TONE, num, pct } from "./flowModel";
 // board's forward record over the last year as numbers, a verdict pill (the
 // full sentence from forwardMeaning() behind its ⓘ) and a table by segment.
 
-const REPO = "https://github.com/ice-009/tradex-public/blob/main/";
+const REPO = "https://github.com/ice-009/BhaavScope/blob/main/";
 const VERDICT_LABEL = { pass: "Pass", fail: "Fail", inconclusive: "Inconclusive" } as const;
 const r = (value: number | null) => (value === null ? "–" : `${num(value)}R`);
 
