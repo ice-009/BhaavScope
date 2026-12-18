@@ -15,7 +15,7 @@ import type { HubCandlesBatch } from "@/server/providers/hub/client";
 // Each set says what it found: symbols the hub had nothing for, ranges not
 // complete at the hub (the archive still downloading), series joined across a
 // rename, archive stretches the hub scaled, and sessions missing inside a
-// series' own span (`historyGaps`, ice-009/tradex-public#16).
+// series' own span (`historyGaps`, ice-009/BhaavScope#16).
 //
 // No server-only import: the hub is injected so it can be tested.
 

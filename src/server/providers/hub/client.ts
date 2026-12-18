@@ -182,7 +182,7 @@ export interface HubQualityFinding {
   resolvedAt: number | null;
 }
 
-/** The hub's data-quality checks (/v1/status `quality`; hubs before ice-009/tradex-public#21 don't say). */
+/** The hub's data-quality checks (/v1/status `quality`; hubs before ice-009/BhaavScope#21 don't say). */
 export interface HubQuality {
   lastRunAt: number | null;
   /** Stored days not checked yet; of those, days waiting for earlier sessions (an archive download). */

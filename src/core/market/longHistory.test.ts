@@ -24,7 +24,7 @@ describe("market phases and long ranges", () => {
   });
 });
 
-describe("history continuity (ice-009/tradex-public#16)", () => {
+describe("history continuity (ice-009/BhaavScope#16)", () => {
   const calendar = ["2011-06-27", "2011-06-28", "2011-06-29", "2011-06-30", "2011-07-01"].map(d);
 
   it("finds the sessions a series lacks inside its own span", () => {
